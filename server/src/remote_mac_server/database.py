@@ -1,0 +1,211 @@
+import logging
+import sqlite3
+from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from datetime import datetime
+from contextlib import closing
+
+from remote_mac_server.models import (
+    User,
+    AuthSession,
+    UserByEmail,
+    UserByGoogleID,
+)
+
+if TYPE_CHECKING:
+    from os import PathLike
+    from collections.abc import Mapping
+
+
+logger = logging.getLogger(__name__)
+
+
+class Database:
+    def __init__(
+        self,
+        file: PathLike,
+        init_script: PathLike | None = None,
+    ) -> None:
+        """Open a connection to the SQLite database file `file`. Execute
+        SQL from `init_script` if it is not `None`.
+        """
+        self.file = file
+
+        if init_script is not None:
+            self._init_database(init_script)
+
+    def _connect(self, file: PathLike) -> sqlite3.Connection:
+        """Connect to an SQLite database file and return a new
+        `Connection` instance.
+        """
+        sqlite3.register_adapter(datetime, self._adapt_datetime)
+        sqlite3.register_converter("DATETIME", self._convert_datetime)
+
+        connection = sqlite3.connect(
+            file,
+            detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES,
+            autocommit=True,
+        )
+        connection.row_factory = sqlite3.Row
+
+        connection.execute("PRAGMA journal_mode = WAL;")
+        connection.execute("PRAGMA foreign_keys = ON;")
+
+        connection.autocommit = False
+
+        return connection
+
+    def _init_database(self, file: PathLike) -> None:
+        """Execute SQL from `file` on the database."""
+        sql_script = Path(file).read_text()
+
+        with closing(self._connect(self.file)) as connection:
+            connection.executescript(sql_script)
+            connection.commit()
+
+    @staticmethod
+    def _adapt_datetime(value: datetime) -> str:
+        """Adapt a `datetime.datetime` object to an ISO 8601 date."""
+        return value.isoformat(sep=" ", timespec="seconds")
+
+    @staticmethod
+    def _convert_datetime(value: bytes) -> datetime:
+        """Convert an ISO 8601 datetime to a `datetime.datetime` object."""  # noqa: W505
+        return datetime.fromisoformat(value.decode())
+
+    def create_auth_session(self, session: AuthSession) -> None:
+        logger.debug(f"Creating auth session {session}")
+
+        query: str = (
+            "INSERT INTO auth_sessions ("
+            "token_hash, issued_at, expires_at,"
+            " user_id, user_email, user_name, host_domain"
+            ") VALUES ("
+            ":token_hash, :issued_at, :expires_at,"
+            " :user_id, :user_email, :user_name, :host_domain"
+            ");"
+        )
+        params: Mapping[str, Any] = {
+            "token_hash": session.token_hash,
+            "issued_at": session.issued_at,
+            "expires_at": session.expires_at,
+            "user_id": session.user_id,
+            "user_email": session.user_email,
+            "user_name": session.user_name,
+            "host_domain": session.host_domain,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def read_auth_session(self, token_hash: str) -> AuthSession | None:
+        logger.debug(f"Reading auth session {token_hash=}")
+
+        query: str = (
+            "SELECT * FROM auth_sessions WHERE token_hash = :token_hash"
+        )
+        params: Mapping[str, Any] = {"token_hash": token_hash}
+
+        with closing(self._connect(self.file)) as connection:
+            row: sqlite3.Row | None = connection.execute(
+                query,
+                params,
+            ).fetchone()
+
+        if row is None:
+            logger.debug("Found no matching auth session")
+            return None
+
+        logger.debug(f"Got row {dict(row)}")
+
+        return AuthSession(
+            token_hash=row["token_hash"],
+            issued_at=row["issued_at"],
+            expires_at=row["expires_at"],
+            user_id=row["user_id"],
+            user_email=row["user_email"],
+            user_name=row["user_name"],
+            host_domain=row["host_domain"],
+        )
+
+    def find_user(
+        self,
+        *,
+        user_id: str | None = None,
+        user_email: str | None = None,
+    ) -> User | None:
+        logger.debug(f"Searching for user {user_id=}, {user_email=}")
+
+        if (user_id is None) and (user_email is None):
+            msg = "Both searched fields can't be `None` simultaneously"
+            raise ValueError(msg)
+
+        conditions: list[str] = []
+
+        if user_id is not None:
+            conditions.append("google_id = :google_id")
+
+        if user_email is not None:
+            conditions.append("email = :email")
+
+        query: str = f"SELECT * FROM users WHERE {' OR '.join(conditions)};"  # noqa: S608
+        params: Mapping[str, Any] = {"google_id": user_id, "email": user_email}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no matching users")
+            return None
+
+        if len(rows) > 1:
+            logger.warning("Found more than one matching user")
+
+        user_row = rows[0]
+
+        if user_row["google_id"]:
+            return UserByGoogleID(
+                email=user_row["email"],
+                google_id=user_row["google_id"],
+                is_enabled=user_row["is_enabled"],
+                is_admin=user_row["is_admin"],
+            )
+
+        return UserByEmail(
+            email=user_row["email"],
+            google_id=user_row["google_id"],
+            is_enabled=user_row["is_enabled"],
+            is_admin=user_row["is_admin"],
+        )
+
+    def fill_missing_user_identifiers(
+        self,
+        *,
+        user_id: str,
+        user_email: str,
+    ) -> None:
+        logger.debug(
+            f"Filling missing identifiers for user {user_id=}, {user_email=}",
+        )
+
+        query: str = (
+            "UPDATE users"
+            " SET google_id = COALESCE(google_id, :google_id),"
+            " email = COALESCE(email, :email)"
+            " WHERE (google_id = :google_id AND email IS NULL)"
+            " OR (email = :email AND google_id IS NULL)"
+        )
+        params: Mapping[str, Any] = {
+            "google_id": user_id,
+            "email": user_email,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
