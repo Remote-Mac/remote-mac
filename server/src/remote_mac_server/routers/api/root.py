@@ -1,8 +1,12 @@
+# type: ignore[ty:empty-body]
+
+
 import hashlib
 import logging
 import secrets
 from typing import TYPE_CHECKING, Any
 from datetime import datetime
+from collections.abc import Sequence  # noqa: TC003
 
 from fastapi import HTTPException, status
 from google.oauth2 import id_token
@@ -11,9 +15,17 @@ from fastapi_error_map import ErrorAwareRouter
 from google.auth.transport import requests as g_requests
 from google.auth.exceptions import GoogleAuthError
 
-from remote_mac_server.models import AuthSession, VerifyGoogleTokenRequest
+from remote_mac_server.models import (
+    AuthSession,
+    Reservation,
+    AvailabilityEntry,
+    MinimalReservation,
+    ListAvailabilityRequest,
+    VerifyGoogleTokenRequest,
+    CreateReservationSelfRequest,
+)
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
-from remote_mac_server.dependencies import ConfigDep, DatabaseDep  # noqa: TC001
+from remote_mac_server.dependencies import ConfigDep, APIAuthDep, DatabaseDep  # noqa: TC001
 
 from .users import router as router_users
 from .machines import router as router_machines
@@ -134,3 +146,31 @@ def verify(
     logger.debug(f"Sending a response {response.body} with a session cookie")
 
     return response
+
+
+@router.get("/machines")
+def list_machines(*, auth: APIAuthDep) -> Sequence[str]:
+    pass
+
+
+@router.post("/availability")
+def list_availability(
+    body: ListAvailabilityRequest,
+    *,
+    auth: APIAuthDep,
+) -> Sequence[AvailabilityEntry]:
+    pass
+
+
+@router.get("/reservations")
+def list_reservations(*, auth: APIAuthDep) -> Sequence[MinimalReservation]:
+    pass
+
+
+@router.post("/reservations")
+def create_reservation(
+    body: CreateReservationSelfRequest,
+    *,
+    auth: APIAuthDep,
+) -> MinimalReservation:
+    pass

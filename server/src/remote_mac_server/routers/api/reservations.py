@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 router = ErrorAwareRouter(
-    prefix="/reservations",
+    prefix="/admin/reservations",
     error_map={
         UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
         ForbiddenError: status.HTTP_403_FORBIDDEN,

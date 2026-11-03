@@ -1,5 +1,5 @@
 from enum import Enum
-from datetime import datetime  # noqa: TC003
+from datetime import date, datetime  # noqa: TC003
 from dataclasses import dataclass
 
 from pydantic import BaseModel
@@ -187,6 +187,31 @@ class StartUnplannedSessionResponse(BaseModel):
 
 class EndSessionRequest(BaseModel):
     reservation_id: str
+
+
+class ListAvailabilityRequest(BaseModel):
+    machine: str
+    date: date
+    timezone: str
+
+
+class AvailabilityEntry(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class MinimalReservation(BaseModel):
+    machine: str
+    status: ReservationStatus
+    start: datetime
+    end: datetime
+    password_sent: bool = False
+
+
+class CreateReservationSelfRequest(BaseModel):
+    machine: str
+    start: datetime
+    end: datetime
 
 
 class VerifyGoogleTokenRequest(BaseModel):
