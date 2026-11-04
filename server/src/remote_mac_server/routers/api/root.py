@@ -5,7 +5,8 @@ import hashlib
 import logging
 import secrets
 from typing import TYPE_CHECKING, Any
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from collections.abc import Sequence  # noqa: TC003
 
 from fastapi import HTTPException, status
@@ -17,8 +18,8 @@ from google.auth.exceptions import GoogleAuthError
 
 from remote_mac_server.models import (
     AuthSession,
-    Reservation,
     AvailabilityEntry,
+    ReservationStatus,
     MinimalReservation,
     ListAvailabilityRequest,
     VerifyGoogleTokenRequest,
@@ -150,7 +151,19 @@ def verify(
 
 @router.get("/machines")
 def list_machines(*, auth: APIAuthDep) -> Sequence[str]:
-    pass
+    # TODO: remove the mock
+    return (
+        "iMac №1",
+        "iMac №2",
+        "iMac №3",
+        "iMac №4",
+        "iMac №5",
+        "iMac №6",
+        "iMac №7",
+        "iMac №8",
+        "iMac №9",
+        "iMac №10",
+    )
 
 
 @router.post("/availability")
@@ -159,12 +172,66 @@ def list_availability(
     *,
     auth: APIAuthDep,
 ) -> Sequence[AvailabilityEntry]:
-    pass
+    # TODO: remove the mock
+    dt = datetime(  # noqa: DTZ001
+        year=body.date.year,
+        month=body.date.month,
+        day=body.date.day,
+    )
+    date_start = dt.astimezone(tz=ZoneInfo(body.timezone))
+    date_end = date_start + timedelta(days=1)
+
+    # WARNING: this mock uses a hardcoded timezone, so the result may be
+    #          incorrect (off by one day) near midnight in the hardcoded
+    #          timezone. In the actual implementation, `date_start` and
+    #          `date_end` shall be used.
+    d0 = (
+        datetime.today()
+        .astimezone(tz=ZoneInfo("Europe/Kyiv"))
+        .replace(hour=0, minute=0, second=0, microsecond=0)
+    )
+    d1 = d0 + timedelta(days=1)
+
+    s1, e1 = d0.replace(hour=11, minute=10), d0.replace(hour=17, minute=50)
+    s2, e2 = d0.replace(hour=20, minute=5), d0.replace(hour=22, minute=0)
+    s3, e3 = d1.replace(hour=7, minute=30), d1.replace(hour=10, minute=0)
+    s4, e4 = d1.replace(hour=17, minute=0), d1.replace(hour=22, minute=0)
+
+    if body.date == d0.date():
+        return (
+            AvailabilityEntry(start=s1, end=e1),
+            AvailabilityEntry(start=s2, end=e2),
+        )
+
+    if body.date == d1.date():
+        return (
+            AvailabilityEntry(start=s3, end=e3),
+            AvailabilityEntry(start=s4, end=e4),
+        )
+
+    return []
 
 
 @router.get("/reservations")
 def list_reservations(*, auth: APIAuthDep) -> Sequence[MinimalReservation]:
-    pass
+    # TODO: remove the mock
+    d0 = datetime.today().astimezone(tz=ZoneInfo("Europe/Kyiv"))
+    d1 = d0 + timedelta(days=1)
+    dm1 = d0 - timedelta(days=1)
+
+    m1, t1 = "iMac №1", ReservationStatus.ENDED
+    m2, t2 = "iMac №1", ReservationStatus.PLANNED
+    m3, t3 = "iMac №4", ReservationStatus.CANCELED
+
+    s1, e1 = dm1.replace(hour=11, minute=23), dm1.replace(hour=14, minute=0)
+    s2, e2 = d1.replace(hour=14, minute=0), d1.replace(hour=17, minute=0)
+    s3, e3 = d0.replace(hour=17, minute=30), d0.replace(hour=18, minute=0)
+
+    return (
+        MinimalReservation(machine=m1, status=t1, start=s1, end=e1),
+        MinimalReservation(machine=m2, status=t2, start=s2, end=e2),
+        MinimalReservation(machine=m3, status=t3, start=s3, end=e3),
+    )
 
 
 @router.post("/reservations")
@@ -173,4 +240,11 @@ def create_reservation(
     *,
     auth: APIAuthDep,
 ) -> MinimalReservation:
-    pass
+    # TODO: remove the mock
+    return MinimalReservation(
+        machine=body.machine,
+        status=ReservationStatus.PLANNED,
+        start=body.start,
+        end=body.end,
+        password_sent=False,
+    )
