@@ -1,0 +1,7 @@
+{
+  "devDependencies": {
+    "bootstrap": "5.3.8",
+    "purgecss": "9.1.0",
+    "sass": "1.108.1"
+  }
+}
