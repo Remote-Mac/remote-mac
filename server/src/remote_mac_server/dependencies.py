@@ -83,7 +83,7 @@ def require_authentication_api(
     request: Request,
     database: DatabaseDep,
 ) -> AuthSession:
-    logger.debug("Requiring authentication for a webpage")
+    logger.debug("Requiring authentication for an API endpoint")
 
     return _authenticate(
         request,
