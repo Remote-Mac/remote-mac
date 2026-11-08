@@ -1,27 +1,41 @@
-// TODO: handle HTTP errors from /api/auth/verify
+import { getText } from "./i18n.js";
+
+const ERROR_MESSAGES = {
+  400: "Invalid sign-in request. Please try again",
+  403: "This Google account is not allowed to access the system",
+};
+const DEFAULT_ERROR = "Sign-in failed. Please try again";
+
+const errorBox = document.getElementById("login-error");
 
 const next = new URLSearchParams(location.search).get("next");
 
-function handleCredentialResponse(response) {
-  console.log("doing handleCredentialResponse");
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove("d-none");
+}
 
-  const token = response.credential;
+window.handleCredentialResponse = async ({ credential }) => {
+  errorBox.textContent = "";
+  errorBox.classList.add("d-none");
 
-  console.log(`got token ${token}`);
+  try {
+    const response = await fetch("/api/auth/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential, next }),
+    });
 
-  fetch("/api/auth/verify", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ credential: token, next }),
-  }).then((response) => {
     if (!response.ok) {
-      console.log("not redirecting");
+      console.error(`Sign-in failed: HTTP ${response.status}`);
+      showError(getText(ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR));
       return;
     }
 
-    console.log("redirecting");
-    return response.json().then((data) => location.replace(data.redirect));
-  });
-}
+    const { redirect } = await response.json();
+    window.location.replace(redirect);
+  } catch (err) {
+    console.error("Sign-in failed:", err);
+    showError(getText(DEFAULT_ERROR));
+  }
+};

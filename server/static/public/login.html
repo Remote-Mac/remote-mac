@@ -1,29 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac: Sign in</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link href="app.css" rel="stylesheet" />
+    <script type="module" src="login.js" defer></script>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
   </head>
   <body>
-    <div
-      id="g_id_onload"
-      data-client_id="779590995915-v3ckochqqq89bnu5p1vefpr6pjumbo2k.apps.googleusercontent.com"
-      data-context="signin"
-      data-ux_mode="popup"
-      data-callback="handleCredentialResponse"
-      data-auto_prompt="false"
-    ></div>
-    <div
-      class="g_id_signin"
-      data-type="standard"
-      data-shape="rectangular"
-      data-theme="outline"
-      data-text="signin_with"
-      data-size="large"
-      data-logo_alignment="left"
-      data-width="1"
-    ></div>
-    <script src="login.js"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <main
+      class="d-flex align-items-center justify-content-center min-vh-100 p-3"
+    >
+      <div class="text-center">
+        <h1 class="fs-3 fw-semibold mb-4">Remote Mac</h1>
+
+        <div
+          id="g_id_onload"
+          data-client_id="779590995915-v3ckochqqq89bnu5p1vefpr6pjumbo2k.apps.googleusercontent.com"
+          data-context="signin"
+          data-ux_mode="popup"
+          data-callback="handleCredentialResponse"
+          data-auto_prompt="false"
+        ></div>
+        <div
+          class="g_id_signin d-flex justify-content-center"
+          data-type="standard"
+          data-shape="rectangular"
+          data-theme="outline"
+          data-text="signin_with"
+          data-size="large"
+          data-logo_alignment="left"
+          data-width="1"
+        ></div>
+
+        <div id="login-error" class="alert alert-danger mt-4 d-none"></div>
+      </div>
+    </main>
   </body>
 </html>

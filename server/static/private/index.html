@@ -1,1 +1,179 @@
-Hello from index.html
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link href="app.css" rel="stylesheet" />
+    <script type="module" src="main.js" defer></script>
+    <script src="bootstrap.bundle.min.js" defer></script>
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div class="container py-4 flex-grow-1">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+          <header class="mb-4">
+            <h1 class="fs-5 fw-semibold mb-0">Remote Mac</h1>
+          </header>
+
+          <div id="status-container" class="text-center mb-0 alert d-none">
+            <span id="status-text"></span>
+          </div>
+
+          <div id="reservation-list" class="d-flex flex-column gap-3"></div>
+
+          <div class="d-grid d-sm-block mt-3">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-bs-toggle="modal"
+              data-bs-target="#reservation-modal"
+              data-i18n
+            >
+              Create reservation
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="my-5 mb-3 text-center small">
+      <a href="/admin" class="text-body-secondary" data-i18n>Admin panel</a>
+    </footer>
+
+    <div
+      class="modal fade"
+      id="reservation-modal"
+      tabindex="-1"
+      aria-labelledby="reservation-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <form class="modal-content" id="reservation-form">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="reservation-modal-title" data-i18n>
+              Create reservation
+            </h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+              data-i18n
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="machine" class="form-label fs-6" data-i18n
+                >Machine</label
+              >
+              <select
+                class="form-select"
+                id="machine"
+                name="machine"
+                required
+              ></select>
+            </div>
+
+            <div class="mb-3">
+              <label for="date" class="form-label fs-6" data-i18n>Date</label>
+              <input
+                type="date"
+                class="form-control"
+                id="date"
+                name="date"
+                required
+              />
+            </div>
+
+            <div class="row g-3 mb-2">
+              <div class="col-6">
+                <label for="start" class="form-label fs-6" data-i18n
+                  >Start</label
+                >
+                <input
+                  type="time"
+                  class="form-control"
+                  id="start"
+                  name="start"
+                  required
+                />
+              </div>
+              <div class="col-6">
+                <label for="end" class="form-label fs-6" data-i18n>End</label>
+                <input
+                  type="time"
+                  class="form-control"
+                  id="end"
+                  name="end"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-text mb-3 small" id="timezone-hint" data-i18n>
+              Times are in your time zone ({tzname})
+            </div>
+
+            <div class="fs-6 mb-3" id="availability" aria-live="polite"></div>
+
+            <div
+              id="form-status-container"
+              class="text-center mb-1 py-2 small alert d-none"
+            >
+              <span id="form-status-text"></span>
+            </div>
+
+            <div
+              id="form-validation-status-container"
+              class="text-center mb-1 py-2 small alert d-none"
+            >
+              <span id="form-validation-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary fs-6"
+              data-i18n
+              disabled
+            >
+              Reserve
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <template id="reservation-template">
+      <article class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <h2 class="h6 mb-0" data-field="machine"></h2>
+            <span class="badge" data-field="status"></span>
+          </div>
+          <p class="mt-2 mb-0 fs-6" data-field="time"></p>
+          <p
+            class="mt-2 mb-0 small text-body-secondary"
+            data-field="passwordStatus"
+            hidden
+          ></p>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>
