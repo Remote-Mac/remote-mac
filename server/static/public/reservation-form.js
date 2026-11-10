@@ -23,46 +23,40 @@ function toDate(date, time) {
   return new Date(`${date}T${time}`);
 }
 
-function showStatus(text = "", alert = false) {
-  const cl = document.getElementById("form-status-container").classList;
-
+function _showStatus(containerElement, textElement, text, alert) {
   if (text) {
-    cl.remove("d-none");
+    containerElement.classList.remove("d-none");
   } else {
-    cl.add("d-none");
+    containerElement.classList.add("d-none");
   }
 
   if (alert) {
-    cl.add("alert-danger");
-    cl.remove("alert-secondary");
+    containerElement.classList.add("alert-danger");
+    containerElement.classList.remove("alert-secondary");
   } else {
-    cl.add("alert-secondary");
-    cl.remove("alert-danger");
+    containerElement.classList.add("alert-secondary");
+    containerElement.classList.remove("alert-danger");
   }
 
-  document.getElementById("form-status-text").textContent = text;
+  textElement.textContent = text;
 }
 
-function showValidationStatus(text = "", alert = false) {
-  const cl = document.getElementById(
-    "form-validation-status-container",
-  ).classList;
+function showStatus(text = "", alert = false) {
+  _showStatus(
+    document.getElementById("form-status-container"),
+    document.getElementById("form-status-text"),
+    text,
+    alert,
+  );
+}
 
-  if (text) {
-    cl.remove("d-none");
-  } else {
-    cl.add("d-none");
-  }
-
-  if (alert) {
-    cl.add("alert-danger");
-    cl.remove("alert-secondary");
-  } else {
-    cl.add("alert-secondary");
-    cl.remove("alert-danger");
-  }
-
-  document.getElementById("form-validation-status-text").textContent = text;
+function showValidationStatus(text = "") {
+  _showStatus(
+    document.getElementById("form-validation-status-container"),
+    document.getElementById("form-validation-status-text"),
+    text,
+    true,
+  );
 }
 
 async function loadMachines() {
@@ -163,7 +157,7 @@ function getValidationNote() {
 
 function validate() {
   let note = getValidationNote();
-  showValidationStatus(note, (alert = true));
+  showValidationStatus(note);
   formElement.querySelector("[type=submit]").disabled = !!note;
 }
 
