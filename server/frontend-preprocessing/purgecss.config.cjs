@@ -1,5 +1,5 @@
 module.exports = {
-  content: ["../server/static/**/*.html", "../server/static/**/*.js"],
+  content: ["../static/**/*.html", "../static/**/*.js"],
   css: ["app.css"],
   output: "app.css",
   variables: true,

@@ -1,0 +1,24 @@
+name: remote-mac
+
+services:
+  server:
+    container_name: remote-mac-server
+    build:
+      dockerfile: Containerfile
+      context: .
+    environment:
+      TZ: $TZ
+      HOST: $HOST
+      PORT: $PORT
+      LOG_FILE: $LOG_FILE
+      LOG_LEVEL: $LOG_LEVEL
+      DB_FILE: $DB_FILE
+      DB_INIT_SCRIPT: $DB_INIT_SCRIPT
+      AUTH_SESSION_TOKEN_TTL_SECONDS: $AUTH_SESSION_TOKEN_TTL_SECONDS
+      AUTH_GOOGLE_CLIENT_ID: $AUTH_GOOGLE_CLIENT_ID
+    volumes:
+      - ./database:/server/database
+      - ./logs:/server/logs
+    ports:
+      - 9355:80
+    restart: unless-stopped

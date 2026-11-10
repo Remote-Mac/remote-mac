@@ -1,0 +1,48 @@
+FROM alpine:3.24 AS builder
+
+ENV UV_NO_DEV=1 \
+    UV_NO_CACHE=1 \
+    UV_LOCKED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_PREFERENCE=only-managed \
+    UV_PYTHON_INSTALL_DIR=/python
+
+RUN apk add --no-cache npm
+
+COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+
+# Install the project dependencies
+COPY pyproject.toml uv.lock /server/
+WORKDIR /server/
+RUN uv sync --no-install-project
+
+# Install the project itself
+COPY . /server/
+RUN uv sync
+
+# Apply Bootstrap styles from `app.scss` and remove unused CSS
+WORKDIR /server/frontend-preprocessing/
+RUN npm ci
+RUN npx sass --load-path=node_modules \
+    --style=expanded --no-source-map \
+    --quiet-deps --silence-deprecation=import \
+    app.scss app.css
+RUN npx purgecss --config purgecss.config.cjs
+RUN mv app.css /server/static/public/app.css
+
+# Delete the build-only directory
+WORKDIR /
+RUN rm -rf /server/frontend-preprocessing/
+
+
+FROM alpine:3.24
+
+RUN apk add --no-cache ca-certificates tzdata
+
+COPY --from=builder /python /python
+COPY --from=builder /server /server
+
+WORKDIR /server/
+
+CMD ["/server/.venv/bin/main"]

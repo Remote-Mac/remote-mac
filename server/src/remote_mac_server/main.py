@@ -1,10 +1,12 @@
+# type: ignore[ty:invalid-assignment], `getenv_str` never returns `None` when not-`None` `default` is specified
+
 import logging
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from remote_mac_server.utils import setup_logging
+from remote_mac_server.utils import getenv_str, setup_logging
 from remote_mac_server.routers import api, pages, public, daemon_api
 from remote_mac_server.exceptions import UnauthorizedPageError
 from remote_mac_server.dependencies import get_config, get_database
@@ -14,7 +16,13 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    setup_logging(level=logging.INFO, logfile="server.log")
+    logfile: str = getenv_str("LOG_FILE", default="server.log")
+    loglevel: str = getenv_str("LOG_LEVEL", default="INFO")
+
+    setup_logging(
+        level=logging.getLevelNamesMapping()[loglevel],
+        logfile=logfile,
+    )
 
     config = get_config()
 
