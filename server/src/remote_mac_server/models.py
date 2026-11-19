@@ -73,6 +73,13 @@ class ReservationStatus(Enum):
     CANCELED = "canceled"
 
 
+class ReservationType(Enum):
+    USER = "user"
+    ADMIN = "admin"
+    ONSITE = "onsite"
+    UNAVAILABLE = "unavailable"
+
+
 class Reservation(BaseModel):
     id: str
     machine_id: str
@@ -80,6 +87,7 @@ class Reservation(BaseModel):
     status: ReservationStatus
     start: datetime
     end: datetime
+    type: ReservationType
     password_sent: bool = False
 
 

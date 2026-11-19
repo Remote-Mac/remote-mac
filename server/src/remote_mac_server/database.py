@@ -225,3 +225,43 @@ class Database:
             return ()
 
         return tuple(row["id"] for row in rows)
+
+    def get_reserved_time(
+        self,
+        *,
+        machine: str,
+        start: datetime,
+        end: datetime,
+    ) -> Sequence[tuple[datetime, datetime]]:
+        logger.debug(
+            f"Getting reserved time for machine={machine!r}"
+            f", start={start.isoformat()}, end={end.isoformat()}",
+        )
+
+        query: str = (
+            "SELECT starts_at, ends_at FROM reservations"
+            " WHERE (machine_id = :machine)"
+            " AND (status IN ('planned', 'started'))"
+            " AND (unixepoch(starts_at) <= unixepoch(:end))"
+            " AND (unixepoch(ends_at) >= unixepoch(:start))"
+            " ORDER BY starts_at ASC;"
+        )
+        params: Mapping[str, Any] = {
+            "machine": machine,
+            "start": start,
+            "end": end,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no reservations")
+            return ()
+
+        return [(row["starts_at"], row["ends_at"]) for row in rows]

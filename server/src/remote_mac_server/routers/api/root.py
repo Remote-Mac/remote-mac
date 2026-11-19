@@ -64,6 +64,32 @@ def _safe_next(value: str | None, default: str = "/") -> str:
     return default
 
 
+def _get_time_range_gaps(
+    ranges: Sequence[tuple[datetime, datetime]],
+    boundary_start: datetime,
+    boundary_end: datetime,
+    safety_gap: timedelta,
+    ignore_gap: timedelta,
+) -> Sequence[tuple[datetime, datetime]]:
+    gaps: Sequence[tuple[datetime, datetime]] = []
+
+    cursor = boundary_start
+
+    for range_start, range_end in ranges:
+        start = range_start - safety_gap
+        end = range_end + safety_gap
+
+        if (start - cursor) >= ignore_gap:
+            gaps.append((cursor, start))
+
+        cursor = max(cursor, end)
+
+    if (boundary_end - cursor) >= ignore_gap:
+        gaps.append((cursor, boundary_end))
+
+    return gaps
+
+
 @router.post("/auth/verify")
 def verify(
     body: VerifyGoogleTokenRequest,
@@ -161,40 +187,53 @@ def list_availability(
     body: ListAvailabilityRequest,
     *,
     auth: APIAuthDep,
+    database: DatabaseDep,
+    config: ConfigDep,
 ) -> Sequence[AvailabilityEntry]:
-    # TODO: remove the mock
-    date_start = body.start
-    date_end = date_start + timedelta(days=1)
+    logger.debug(f"Processing a list availability request {body}")
 
-    # WARNING: this mock uses a hardcoded timezone, so the result may be
-    #          incorrect (off by one day) near midnight in the hardcoded
-    #          timezone. In the actual implementation, `date_start` and
-    #          `date_end` shall be used.
-    d0 = (
-        datetime.today()
-        .astimezone(tz=ZoneInfo("Europe/Kyiv"))
-        .replace(hour=0, minute=0, second=0, microsecond=0)
+    start = body.start
+    end = start + timedelta(days=1)
+
+    machines = database.list_machine_identifiers()
+    if body.machine not in machines:
+        logger.debug(
+            f"List availability request for a non-existent"
+            f" machine {body.machine!r}",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bad machine ID",
+        )
+
+    reserved_time = database.get_reserved_time(
+        machine=body.machine,
+        start=start,
+        end=end,
     )
-    d1 = d0 + timedelta(days=1)
 
-    s1, e1 = d0.replace(hour=11, minute=10), d0.replace(hour=17, minute=50)
-    s2, e2 = d0.replace(hour=20, minute=5), d0.replace(hour=22, minute=0)
-    s3, e3 = d1.replace(hour=7, minute=30), d1.replace(hour=10, minute=0)
-    s4, e4 = d1.replace(hour=17, minute=0), d1.replace(hour=22, minute=0)
+    _rt = [
+        f"{start.isoformat()} – {end.isoformat()}"  # noqa: RUF001
+        for start, end in reserved_time
+    ]
+    logger.debug(f"Got reserved time {_rt}")
 
-    if date_start.date() == d0.date():
-        return (
-            AvailabilityEntry(start=s1, end=e1),
-            AvailabilityEntry(start=s2, end=e2),
-        )
+    gaps = _get_time_range_gaps(
+        ranges=reserved_time,
+        boundary_start=start,
+        boundary_end=end,
+        safety_gap=config.reservation.safety_gap,
+        ignore_gap=config.reservation.ignore_gap,
+    )
 
-    if date_start.date() == d1.date():
-        return (
-            AvailabilityEntry(start=s3, end=e3),
-            AvailabilityEntry(start=s4, end=e4),
-        )
+    available_time = [
+        AvailabilityEntry(start=start, end=end) for start, end in gaps
+    ]
 
-    return []
+    logger.debug(f"Got available time {available_time}")
+
+    return available_time
 
 
 @router.get("/reservations")

@@ -23,3 +23,14 @@ CREATE TABLE IF NOT EXISTS machines (
   status          TEXT NOT NULL,
   physical_status TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS reservations (
+  id             TEXT PRIMARY KEY NOT NULL,
+  machine_id     TEXT NOT NULL REFERENCES machines (id),
+  user_google_id TEXT NOT NULL REFERENCES users (google_id),
+  status         TEXT NOT NULL,
+  type           TEXT NOT NULL,
+  starts_at      DATETIME NOT NULL,  -- ISO 8601 timestamp
+  ends_at        DATETIME NOT NULL,  -- ISO 8601 timestamp
+  password_sent  BOOLEAN NOT NULL CHECK (password_sent IN (0, 1))
+);
