@@ -173,12 +173,7 @@ def list_availability(
     auth: APIAuthDep,
 ) -> Sequence[AvailabilityEntry]:
     # TODO: remove the mock
-    dt = datetime(  # noqa: DTZ001
-        year=body.date.year,
-        month=body.date.month,
-        day=body.date.day,
-    )
-    date_start = dt.astimezone(tz=ZoneInfo(body.timezone))
+    date_start = body.start
     date_end = date_start + timedelta(days=1)
 
     # WARNING: this mock uses a hardcoded timezone, so the result may be
@@ -197,13 +192,13 @@ def list_availability(
     s3, e3 = d1.replace(hour=7, minute=30), d1.replace(hour=10, minute=0)
     s4, e4 = d1.replace(hour=17, minute=0), d1.replace(hour=22, minute=0)
 
-    if body.date == d0.date():
+    if date_start.date() == d0.date():
         return (
             AvailabilityEntry(start=s1, end=e1),
             AvailabilityEntry(start=s2, end=e2),
         )
 
-    if body.date == d1.date():
+    if date_start.date() == d1.date():
         return (
             AvailabilityEntry(start=s3, end=e3),
             AvailabilityEntry(start=s4, end=e4),

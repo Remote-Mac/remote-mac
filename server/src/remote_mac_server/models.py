@@ -191,8 +191,7 @@ class EndSessionRequest(BaseModel):
 
 class ListAvailabilityRequest(BaseModel):
     machine: str
-    date: date
-    timezone: str
+    start: datetime
 
 
 class AvailabilityEntry(BaseModel):

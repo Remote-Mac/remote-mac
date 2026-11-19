@@ -23,8 +23,8 @@ async function request(method, path, body) {
 export const api = {
   machines: () => request("GET", "/api/machines"),
   reservations: () => request("GET", "/api/reservations"),
-  availability: (machine, date, timezone) =>
-    request("POST", "/api/availability", { machine, date, timezone }),
-  createReservation: (reservation) =>
-    request("POST", "/api/reservations", reservation),
+  availability: (machine, start) =>
+    request("POST", "/api/availability", { machine, start }),
+  createReservation: (machine, start, end) =>
+    request("POST", "/api/reservations", { machine, start, end }),
 };

@@ -88,8 +88,7 @@ async function loadAvailability() {
   try {
     const slots = await api.availability(
       machineSelect.value,
-      dateInput.value,
-      timeZone,
+      toDate(dateInput.value, "00:00:00"),
     );
 
     availability = slots.map(({ start, end }) => ({
@@ -186,11 +185,11 @@ async function submitForm(event) {
   let end = toDate(dateInput.value, endInput.value);
 
   try {
-    const reservation = await api.createReservation({
-      machine: machineSelect.value,
-      start: start.toISOString(),
-      end: end.toISOString(),
-    });
+    const reservation = await api.createReservation(
+      machineSelect.value,
+      start.toISOString(),
+      end.toISOString(),
+    );
 
     bootstrap.Modal.getInstance(modalElement).hide();
 
