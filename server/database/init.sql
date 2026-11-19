@@ -15,3 +15,11 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   user_name   TEXT NOT NULL,
   host_domain TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS machines (
+  id              TEXT PRIMARY KEY NOT NULL,
+  remote_id       TEXT NOT NULL UNIQUE,
+  token_hash      TEXT NOT NULL,
+  status          TEXT NOT NULL,
+  physical_status TEXT NOT NULL
+);

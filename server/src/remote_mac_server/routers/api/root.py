@@ -151,20 +151,9 @@ def verify(
 
 
 @router.get("/machines")
-def list_machines(*, auth: APIAuthDep) -> Sequence[str]:
-    # TODO: remove the mock
-    return (
-        "iMac №1",
-        "iMac №2",
-        "iMac №3",
-        "iMac №4",
-        "iMac №5",
-        "iMac №6",
-        "iMac №7",
-        "iMac №8",
-        "iMac №9",
-        "iMac №10",
-    )
+def list_machines(*, auth: APIAuthDep, database: DatabaseDep) -> Sequence[str]:
+    logger.debug("Processing a list machines request")
+    return database.list_machine_identifiers()
 
 
 @router.post("/availability")

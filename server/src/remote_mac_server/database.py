@@ -14,7 +14,7 @@ from remote_mac_server.models import (
 
 if TYPE_CHECKING:
     from os import PathLike
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 
 logger = logging.getLogger(__name__)
@@ -209,3 +209,19 @@ class Database:
         with closing(self._connect(self.file)) as connection:
             connection.execute(query, params)
             connection.commit()
+
+    def list_machine_identifiers(self) -> Sequence[str]:
+        logger.debug("Listing machine identifiers")
+
+        query: str = "SELECT id FROM machines;"
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(query).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no machines")
+            return ()
+
+        return tuple(row["id"] for row in rows)
