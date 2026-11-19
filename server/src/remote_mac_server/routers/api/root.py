@@ -80,6 +80,7 @@ def verify(
             body.credential,
             g_requests.Request(),
             config.auth.google_client_id,
+            clock_skew_in_seconds=10,
         )
 
     except (ValueError, GoogleAuthError) as e:
