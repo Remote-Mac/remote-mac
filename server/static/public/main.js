@@ -102,6 +102,7 @@ async function loadReservations() {
 }
 
 function appendReservation(reservation) {
+  showStatus();
   document
     .getElementById("reservation-list")
     .insertAdjacentElement("afterbegin", createReservationCard(reservation));
