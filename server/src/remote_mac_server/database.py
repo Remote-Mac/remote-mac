@@ -280,8 +280,8 @@ class Database:
             "SELECT starts_at, ends_at FROM reservations"
             " WHERE (machine_id = :machine)"
             " AND (status IN ('planned', 'started'))"
-            " AND (unixepoch(starts_at) <= unixepoch(:end))"
-            " AND (unixepoch(ends_at) >= unixepoch(:start))"
+            " AND (unixepoch(starts_at) < unixepoch(:end))"
+            " AND (unixepoch(ends_at) > unixepoch(:start))"
             " ORDER BY starts_at ASC;"
         )
         params: Mapping[str, Any] = {
