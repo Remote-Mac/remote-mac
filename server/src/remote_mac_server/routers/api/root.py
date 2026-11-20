@@ -242,7 +242,7 @@ def list_reservations(
     database: DatabaseDep,
 ) -> Sequence[MinimalReservation]:
     logger.debug("Processing a list reservations request")
-    return database.get_reservations_for_user(user_id=auth.user_id)
+    return database.get_reservations_for_user(user_id=auth.user.google_id)
 
 
 @router.post("/reservations")
@@ -323,7 +323,7 @@ def create_reservation(
             ReservationStatus.STARTED,
         )
 
-    reservations = database.get_reservations_for_user(auth.user_id)
+    reservations = database.get_reservations_for_user(auth.user.google_id)
     _active_reservations = tuple(filter(_is_active, reservations))
     if len(_active_reservations) >= config.reservation.max_active:
         logger.debug(
@@ -377,7 +377,7 @@ def create_reservation(
     reservation = Reservation(
         id=str(uuid4()),
         machine_id=body.machine,
-        user_google_id=auth.user_id,
+        user_google_id=auth.user.google_id,
         status=ReservationStatus.PLANNED,
         start=body.start,
         end=body.end,

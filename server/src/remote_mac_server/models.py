@@ -29,6 +29,12 @@ class AuthSession:
     host_domain: str
 
 
+@dataclass(frozen=True, slots=True)
+class AuthenticatedUser:
+    session: AuthSession
+    user: UserByGoogleID
+
+
 class UserByEmail(BaseModel):
     email: str
     google_id: str | None = None

@@ -8,7 +8,7 @@ from fastapi import Depends, Request
 
 from remote_mac_server.config import Config
 from remote_mac_server.config import load_config as _load_config
-from remote_mac_server.models import AuthSession
+from remote_mac_server.models import AuthenticatedUser
 from remote_mac_server.database import Database
 from remote_mac_server.exceptions import (
     UnauthorizedError,
@@ -41,7 +41,7 @@ def _authenticate(
     request: Request,
     database: DatabaseDep,
     unauthorized: Exception,
-) -> AuthSession:
+) -> AuthenticatedUser:
     session_token = request.cookies.get("session")
 
     if session_token is None:
@@ -63,13 +63,23 @@ def _authenticate(
         logger.debug("Got an expired token, access denied")
         raise unauthorized
 
-    return session
+    user = database.find_user(user_id=session.user_id)
+
+    logger.debug(f"Found a user {user}")
+
+    if user is None:
+        logger.warning(
+            "Got a valid session for non-existent user, access denied",
+        )
+        raise unauthorized
+
+    return AuthenticatedUser(session=session, user=user)
 
 
 def require_authentication_page(
     request: Request,
     database: DatabaseDep,
-) -> AuthSession:
+) -> AuthenticatedUser:
     logger.debug("Requiring authentication for a webpage")
 
     return _authenticate(
@@ -82,7 +92,7 @@ def require_authentication_page(
 def require_authentication_api(
     request: Request,
     database: DatabaseDep,
-) -> AuthSession:
+) -> AuthenticatedUser:
     logger.debug("Requiring authentication for an API endpoint")
 
     return _authenticate(
@@ -94,5 +104,8 @@ def require_authentication_api(
 
 ConfigDep = Annotated[Config, Depends(get_config)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
-PageAuthDep = Annotated[AuthSession, Depends(require_authentication_page)]
-APIAuthDep = Annotated[AuthSession, Depends(require_authentication_api)]
+PageAuthDep = Annotated[
+    AuthenticatedUser,
+    Depends(require_authentication_page),
+]
+APIAuthDep = Annotated[AuthenticatedUser, Depends(require_authentication_api)]
