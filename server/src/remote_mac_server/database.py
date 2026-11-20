@@ -79,13 +79,10 @@ class Database:
         logger.debug(f"Creating auth session {session}")
 
         query: str = (
-            "INSERT INTO auth_sessions ("
-            "token_hash, issued_at, expires_at,"
-            " user_id, user_email, user_name, host_domain"
-            ") VALUES ("
-            ":token_hash, :issued_at, :expires_at,"
-            " :user_id, :user_email, :user_name, :host_domain"
-            ");"
+            "INSERT INTO auth_sessions (token_hash, issued_at, expires_at,"
+            " user_id, user_email, user_name, host_domain)"
+            " VALUES (:token_hash, :issued_at, :expires_at, :user_id,"
+            " :user_email, :user_name, :host_domain);"
         )
         params: Mapping[str, Any] = {
             "token_hash": session.token_hash,
@@ -105,7 +102,7 @@ class Database:
         logger.debug(f"Reading auth session {token_hash=}")
 
         query: str = (
-            "SELECT * FROM auth_sessions WHERE token_hash = :token_hash"
+            "SELECT * FROM auth_sessions WHERE token_hash = :token_hash;"
         )
         params: Mapping[str, Any] = {"token_hash": token_hash}
 
@@ -197,11 +194,10 @@ class Database:
         )
 
         query: str = (
-            "UPDATE users"
-            " SET google_id = COALESCE(google_id, :google_id),"
+            "UPDATE users SET google_id = COALESCE(google_id, :google_id),"
             " email = COALESCE(email, :email)"
             " WHERE (google_id = :google_id AND email IS NULL)"
-            " OR (email = :email AND google_id IS NULL)"
+            " OR (email = :email AND google_id IS NULL);"
         )
         params: Mapping[str, Any] = {
             "google_id": user_id,
@@ -308,13 +304,10 @@ class Database:
         logger.debug(f"Creating reservation {reservation}")
 
         query: str = (
-            "INSERT INTO reservations ("
-            "id, machine_id, user_google_id, status, starts_at, ends_at,"
-            " password_sent, type"
-            ") VALUES ("
-            ":id, :machine_id, :user_google_id, :status, :starts_at, :ends_at,"
-            " :password_sent, :type"
-            ");"
+            "INSERT INTO reservations (id, machine_id, user_google_id, status,"
+            " starts_at, ends_at, password_sent, type)"
+            " VALUES (:id, :machine_id, :user_google_id, :status, :starts_at,"
+            " :ends_at, :password_sent, :type);"
         )
         params: Mapping[str, Any] = {
             "id": reservation.id,
