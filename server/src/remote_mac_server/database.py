@@ -8,8 +8,10 @@ from contextlib import closing
 from remote_mac_server.models import (
     User,
     AuthSession,
+    Reservation,
     UserByEmail,
     UserByGoogleID,
+    MinimalReservation,
 )
 
 if TYPE_CHECKING:
@@ -226,6 +228,42 @@ class Database:
 
         return tuple(row["id"] for row in rows)
 
+    def get_reservations_for_user(
+        self,
+        user_id: str,
+    ) -> Sequence[MinimalReservation]:
+        logger.debug(f"Getting reservations for user {user_id=}")
+
+        query: str = (
+            "SELECT * FROM reservations"
+            " WHERE user_google_id = :user_google_id"
+            " ORDER BY starts_at ASC;"
+        )
+        params: Mapping[str, Any] = {"user_google_id": user_id}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no reservations")
+            return ()
+
+        return tuple(
+            MinimalReservation(
+                machine=row["machine_id"],
+                status=row["status"],
+                start=row["starts_at"],
+                end=row["ends_at"],
+                password_sent=row["password_sent"],
+            )
+            for row in rows
+        )
+
     def get_reserved_time(
         self,
         *,
@@ -265,3 +303,30 @@ class Database:
             return ()
 
         return [(row["starts_at"], row["ends_at"]) for row in rows]
+
+    def create_reservation(self, reservation: Reservation) -> None:
+        logger.debug(f"Creating reservation {reservation}")
+
+        query: str = (
+            "INSERT INTO reservations ("
+            "id, machine_id, user_google_id, status, starts_at, ends_at,"
+            " password_sent, type"
+            ") VALUES ("
+            ":id, :machine_id, :user_google_id, :status, :starts_at, :ends_at,"
+            " :password_sent, :type"
+            ");"
+        )
+        params: Mapping[str, Any] = {
+            "id": reservation.id,
+            "machine_id": reservation.machine_id,
+            "user_google_id": reservation.user_google_id,
+            "status": reservation.status.value,
+            "starts_at": reservation.start,
+            "ends_at": reservation.end,
+            "password_sent": reservation.password_sent,
+            "type": reservation.type.value,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()

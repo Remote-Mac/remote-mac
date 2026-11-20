@@ -1,12 +1,9 @@
-# type: ignore[ty:empty-body]
-
-
 import hashlib
 import logging
 import secrets
+from uuid import uuid4
 from typing import TYPE_CHECKING, Any
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 from collections.abc import Sequence  # noqa: TC003
 
 from fastapi import HTTPException, status
@@ -18,6 +15,8 @@ from google.auth.exceptions import GoogleAuthError
 
 from remote_mac_server.models import (
     AuthSession,
+    Reservation,
+    ReservationType,
     AvailabilityEntry,
     ReservationStatus,
     MinimalReservation,
@@ -224,7 +223,7 @@ def list_availability(
         boundary_start=start,
         boundary_end=end,
         safety_gap=config.reservation.safety_gap,
-        ignore_gap=config.reservation.ignore_gap,
+        ignore_gap=config.reservation.min_duration,
     )
 
     available_time = [
@@ -237,25 +236,13 @@ def list_availability(
 
 
 @router.get("/reservations")
-def list_reservations(*, auth: APIAuthDep) -> Sequence[MinimalReservation]:
-    # TODO: remove the mock
-    d0 = datetime.today().astimezone(tz=ZoneInfo("Europe/Kyiv"))
-    d1 = d0 + timedelta(days=1)
-    dm1 = d0 - timedelta(days=1)
-
-    m1, t1 = "iMac №1", ReservationStatus.ENDED
-    m2, t2 = "iMac №1", ReservationStatus.PLANNED
-    m3, t3 = "iMac №4", ReservationStatus.CANCELED
-
-    s1, e1 = dm1.replace(hour=11, minute=23), dm1.replace(hour=14, minute=0)
-    s2, e2 = d1.replace(hour=14, minute=0), d1.replace(hour=17, minute=0)
-    s3, e3 = d0.replace(hour=17, minute=30), d0.replace(hour=18, minute=0)
-
-    return (
-        MinimalReservation(machine=m1, status=t1, start=s1, end=e1),
-        MinimalReservation(machine=m2, status=t2, start=s2, end=e2),
-        MinimalReservation(machine=m3, status=t3, start=s3, end=e3),
-    )
+def list_reservations(
+    *,
+    auth: APIAuthDep,
+    database: DatabaseDep,
+) -> Sequence[MinimalReservation]:
+    logger.debug("Processing a list reservations request")
+    return database.get_reservations_for_user(user_id=auth.user_id)
 
 
 @router.post("/reservations")
@@ -263,12 +250,147 @@ def create_reservation(
     body: CreateReservationSelfRequest,
     *,
     auth: APIAuthDep,
+    database: DatabaseDep,
+    config: ConfigDep,
 ) -> MinimalReservation:
-    # TODO: remove the mock
-    return MinimalReservation(
+    logger.debug("Processing a create reservation request")
+
+    if body.start >= body.end:
+        logger.debug("Reservation request with start time not before end time")
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="End time must be after start time",
+        )
+
+    # Disallow creating reservation with start time too far in the past
+    now = datetime.now().astimezone()
+    now = now.replace(second=0, microsecond=0)  # Floor datatime to minutes
+    if (now - body.start) > timedelta(seconds=20):
+        logger.debug(
+            f"Reservation request with start time {body.start.isoformat()}"
+            " too far in the past",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Start time must not be too far in the past",
+        )
+
+    # Disallow creating reservation with end time too far in the future
+    now = datetime.now().astimezone()
+    if (body.end - now) > config.reservation.future_cutoff:
+        logger.debug(
+            f"Reservation request with end time {body.end.isoformat()}"
+            " too far in the future",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="End time must not be too far in the future",
+        )
+
+    # Enforce minimum reservation duration
+    duration = body.end - body.start
+    if duration < config.reservation.min_duration:
+        logger.debug(
+            f"Reservation request with duration {duration}"
+            f" is smaller than min duration {config.reservation.min_duration}",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reservation duration is too large",
+        )
+
+    # Enforce maximum reservation duration
+    duration = body.end - body.start
+    if duration > config.reservation.max_duration:
+        logger.debug(
+            f"Reservation request with duration {duration}"
+            f" is larger than max duration {config.reservation.max_duration}",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reservation duration is too large",
+        )
+
+    # Enforce maximum active reservation number
+    def _is_active(reservation: MinimalReservation) -> bool:
+        return reservation.status in (
+            ReservationStatus.PLANNED,
+            ReservationStatus.STARTED,
+        )
+
+    reservations = database.get_reservations_for_user(auth.user_id)
+    _active_reservations = tuple(filter(_is_active, reservations))
+    if len(_active_reservations) >= config.reservation.max_active:
+        logger.debug(
+            f"Reservation request with {len(_active_reservations)}"
+            f" active reservations which is more or equal to the max of"
+            f" {config.reservation.max_active} active reservations",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Too many active reservations",
+        )
+
+    # Verify the requested machine exists
+    machines = database.list_machine_identifiers()
+    if body.machine not in machines:
+        logger.debug(
+            f"Reservation request for a non-existent machine {body.machine!r}",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bad machine ID",
+        )
+
+    # Verify the reservation does not overlap with existing reservations
+    reserved_time = database.get_reserved_time(
         machine=body.machine,
+        start=body.start - config.reservation.safety_gap,
+        end=body.end + config.reservation.safety_gap,
+    )
+
+    _rt = [
+        f"{start.isoformat()} – {end.isoformat()}"  # noqa: RUF001
+        for start, end in reserved_time
+    ]
+    logger.debug(f"Got reserved time {_rt}")
+
+    if reserved_time:
+        logger.debug(
+            "Reservation request for unavailable time range"
+            f" start={body.start.isoformat()}, end={body.end.isoformat()}",
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Time range is not available for reservation",
+        )
+
+    # Create a reservation
+    reservation = Reservation(
+        id=str(uuid4()),
+        machine_id=body.machine,
+        user_google_id=auth.user_id,
         status=ReservationStatus.PLANNED,
         start=body.start,
         end=body.end,
+        type=ReservationType.USER,
         password_sent=False,
+    )
+
+    database.create_reservation(reservation)
+
+    return MinimalReservation(
+        machine=reservation.machine_id,
+        status=reservation.status,
+        start=reservation.start,
+        end=reservation.end,
+        password_sent=reservation.password_sent,
     )

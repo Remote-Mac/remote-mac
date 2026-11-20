@@ -32,10 +32,20 @@ class AuthConfig:
 
 
 @dataclass(frozen=True)
+class ReservationConfig:
+    max_active: int
+    min_duration: timedelta
+    max_duration: timedelta
+    future_cutoff: timedelta
+    safety_gap: timedelta
+
+
+@dataclass(frozen=True)
 class Config:
     server: WebServerConfig
     database: DatabaseConfig
     auth: AuthConfig
+    reservation: ReservationConfig
 
 
 def load_config() -> Config:
@@ -71,6 +81,33 @@ def load_config() -> Config:
         )
         session_token_ttl = timedelta(seconds=_session_token_ttl_seconds)
 
+        # Reservation
+        max_active: int = getenv_int("RESERVATION_MAX_ACTIVE", required=True)
+
+        _min_duration_minutes: int = getenv_int(
+            "RESERVATION_MIN_DURATION_MINUTES",
+            required=True,
+        )
+        min_duration: timedelta = timedelta(minutes=_min_duration_minutes)
+
+        _max_duration_minutes: int = getenv_int(
+            "RESERVATION_MAX_DURATION_MINUTES",
+            required=True,
+        )
+        max_duration: timedelta = timedelta(minutes=_max_duration_minutes)
+
+        _future_cutoff_days: int = getenv_int(
+            "RESERVATION_FUTURE_CUTOFF_DAYS",
+            required=True,
+        )
+        future_cutoff: timedelta = timedelta(days=_future_cutoff_days)
+
+        _safety_gap_minutes: int = getenv_int(
+            "RESERVATION_SAFETY_GAP_MINUTES",
+            required=True,
+        )
+        safety_gap: timedelta = timedelta(minutes=_safety_gap_minutes)
+
     except ValueError as e:
         logger.info(f"Loading config failed with {e!r}")
         logger.debug(traceback.format_exc())
@@ -85,5 +122,12 @@ def load_config() -> Config:
         auth=AuthConfig(
             google_client_id=google_client_id,
             session_token_ttl=session_token_ttl,
+        ),
+        reservation=ReservationConfig(
+            max_active=max_active,
+            min_duration=min_duration,
+            max_duration=max_duration,
+            future_cutoff=future_cutoff,
+            safety_gap=safety_gap,
         ),
     )
