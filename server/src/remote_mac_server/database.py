@@ -7,6 +7,7 @@ from contextlib import closing
 
 from remote_mac_server.models import (
     User,
+    Machine,
     AuthSession,
     Reservation,
     UserByEmail,
@@ -90,6 +91,16 @@ class Database:
             google_id=row["google_id"],
             is_enabled=row["is_enabled"],
             is_admin=row["is_admin"],
+        )
+
+    @staticmethod
+    def _make_machine_from_row(row: sqlite3.Row) -> Machine:
+        return Machine(
+            id=row["id"],
+            remote_id=row["remote_id"],
+            token_hash=row["token_hash"],
+            status=row["status"],
+            physical_status=row["physical_status"],
         )
 
     def create_auth_session(self, session: AuthSession) -> None:
@@ -338,6 +349,110 @@ class Database:
             return ()
 
         return tuple(row["id"] for row in rows)
+
+    def find_machine(self, id: str) -> Machine | None:  # noqa: A002
+        logger.debug(f"Searching for machine {id=}")
+
+        query: str = "SELECT * FROM machines WHERE id = :id;"
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no matching machines")
+            return None
+
+        if len(rows) > 1:
+            logger.warning("Found more than one matching machine")
+
+        return self._make_machine_from_row(rows[0])
+
+    def get_machines(self) -> Sequence[Machine]:
+        logger.debug("Getting machines")
+
+        query: str = "SELECT * FROM machines;"
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(query).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no machines")
+            return ()
+
+        return tuple(self._make_machine_from_row(row) for row in rows)
+
+    def create_machine(self, machine: Machine) -> None:
+        logger.debug(f"Creating machine {machine}")
+
+        query: str = (
+            "INSERT INTO machines (id, remote_id, token_hash, status,"
+            " physical_status)"
+            " VALUES (:id, :remote_id, :token_hash, :status,"
+            " :physical_status);"
+        )
+        params: Mapping[str, Any] = {
+            "id": machine.id,
+            "remote_id": machine.remote_id,
+            "token_hash": machine.token_hash,
+            "status": machine.status.value,
+            "physical_status": machine.physical_status.value,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def update_machine(self, *, id: str, machine: Machine) -> None:  # noqa: A002
+        logger.debug(f"Updating machine {id=} with {machine}")
+
+        query: str = (
+            "UPDATE machines SET id = :id, remote_id = :remote_id,"
+            " token_hash = :token_hash, status = :status,"
+            " physical_status = :physical_status"
+            " WHERE id = :old_id;"
+        )
+        params: Mapping[str, Any] = {
+            "old_id": id,
+            "id": machine.id,
+            "remote_id": machine.remote_id,
+            "token_hash": machine.token_hash,
+            "status": machine.status.value,
+            "physical_status": machine.physical_status.value,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            rowcount = connection.execute(query, params).rowcount
+            connection.commit()
+
+        if rowcount < 1:
+            logger.debug("Found no matching machines")
+
+        if rowcount > 1:
+            logger.warning("Found more than one matching machine")
+
+    def delete_machine(self, id: str) -> None:  # noqa: A002
+        logger.debug(f"Deleting machine {id=}")
+
+        query: str = "DELETE FROM machines WHERE id = :id;"
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            rowcount = connection.execute(query, params).rowcount
+            connection.commit()
+
+        if rowcount < 1:
+            logger.debug("Found no matching machines")
+
+        if rowcount > 1:
+            logger.warning("Found more than one matching machine")
 
     def get_reservations_for_user(
         self,

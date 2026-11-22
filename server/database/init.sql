@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 
 CREATE TABLE IF NOT EXISTS machines (
   id              TEXT PRIMARY KEY NOT NULL,
-  remote_id       TEXT NOT NULL UNIQUE,
+  remote_id       TEXT UNIQUE,
   token_hash      TEXT NOT NULL,
   status          TEXT NOT NULL,
   physical_status TEXT NOT NULL

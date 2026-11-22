@@ -135,15 +135,12 @@ type DeleteUserRequest = DeleteUserByEmailRequest | DeleteUserByGoogleIDRequest
 class CreateMachineRequest(BaseModel):
     id: str
     remote_id: str | None = None
-    token_plaintext: str | None = None
+    token_plaintext: str
 
 
 class UpdateMachineRequest(BaseModel):
-    id: str
-    remote_id: str | None = None
-    token_plaintext: str | None = None
-    status: MachineStatus | None = None
-    physical_status: PhysicalMachineStatus | None = None
+    old: Machine
+    new: Machine
 
 
 class DeleteMachineRequest(BaseModel):
