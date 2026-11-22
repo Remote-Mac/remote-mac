@@ -75,6 +75,23 @@ class Database:
         """Convert an ISO 8601 datetime to a `datetime.datetime` object."""  # noqa: W505
         return datetime.fromisoformat(value.decode())
 
+    @staticmethod
+    def _make_user_from_row(row: sqlite3.Row) -> User:
+        if row["google_id"]:
+            return UserByGoogleID(
+                email=row["email"],
+                google_id=row["google_id"],
+                is_enabled=row["is_enabled"],
+                is_admin=row["is_admin"],
+            )
+
+        return UserByEmail(
+            email=row["email"],
+            google_id=row["google_id"],
+            is_enabled=row["is_enabled"],
+            is_admin=row["is_admin"],
+        )
+
     def create_auth_session(self, session: AuthSession) -> None:
         logger.debug(f"Creating auth session {session}")
 
@@ -168,20 +185,7 @@ class Database:
 
         user_row = rows[0]
 
-        if user_row["google_id"]:
-            return UserByGoogleID(
-                email=user_row["email"],
-                google_id=user_row["google_id"],
-                is_enabled=user_row["is_enabled"],
-                is_admin=user_row["is_admin"],
-            )
-
-        return UserByEmail(
-            email=user_row["email"],
-            google_id=user_row["google_id"],
-            is_enabled=user_row["is_enabled"],
-            is_admin=user_row["is_admin"],
-        )
+        return self._make_user_from_row(user_row)
 
     def fill_missing_user_identifiers(
         self,
@@ -207,6 +211,117 @@ class Database:
         with closing(self._connect(self.file)) as connection:
             connection.execute(query, params)
             connection.commit()
+
+    def get_users(self) -> Sequence[User]:
+        logger.debug("Getting users")
+
+        query: str = "SELECT * FROM users;"
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(query).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no users")
+            return ()
+
+        return tuple(self._make_user_from_row(row) for row in rows)
+
+    def create_user(self, user: User) -> None:
+        logger.debug(f"Creating user {user}")
+
+        query: str = (
+            "INSERT INTO users (email, google_id, is_enabled, is_admin)"
+            " VALUES (:email, :google_id, :is_enabled, :is_admin);"
+        )
+        params: Mapping[str, Any] = {
+            "email": user.email,
+            "google_id": user.google_id,
+            "is_enabled": user.is_enabled,
+            "is_admin": user.is_admin,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def update_user(
+        self,
+        *,
+        user_id: str | None = None,
+        user_email: str | None = None,
+        user: User,
+    ) -> None:
+        logger.debug(f"Updating user {user_id=}, {user_email=} with {user}")
+
+        if (user_id is None) and (user_email is None):
+            msg = "Both searched fields can't be `None` simultaneously"
+            raise ValueError(msg)
+
+        conditions: list[str] = []
+
+        if user_id is not None:
+            conditions.append("google_id = :google_id")
+
+        if user_email is not None:
+            conditions.append("email = :email")
+
+        query: str = (
+            "UPDATE users SET google_id = COALESCE(google_id, :google_id),"  # noqa: S608
+            " email = COALESCE(email, :email), is_enabled = :is_enabled,"
+            " is_admin = :is_admin"
+            f" WHERE {' OR '.join(conditions)};"
+        )
+        params: Mapping[str, Any] = {
+            "google_id": user.google_id,
+            "email": user.email,
+            "is_enabled": user.is_enabled,
+            "is_admin": user.is_admin,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            rowcount = connection.execute(query, params).rowcount
+            connection.commit()
+
+        if rowcount < 1:
+            logger.debug("Found no matching users")
+
+        if rowcount > 1:
+            logger.warning("Found more than one matching user")
+
+    def delete_user(
+        self,
+        *,
+        user_id: str | None = None,
+        user_email: str | None = None,
+    ) -> None:
+        logger.debug(f"Deleting user {user_id=}, {user_email=}")
+
+        if (user_id is None) and (user_email is None):
+            msg = "Both searched fields can't be `None` simultaneously"
+            raise ValueError(msg)
+
+        conditions: list[str] = []
+
+        if user_id is not None:
+            conditions.append("google_id = :google_id")
+
+        if user_email is not None:
+            conditions.append("email = :email")
+
+        query: str = f"DELETE FROM users WHERE {' OR '.join(conditions)};"  # noqa: S608
+        params: Mapping[str, Any] = {"google_id": user_id, "email": user_email}
+
+        with closing(self._connect(self.file)) as connection:
+            rowcount = connection.execute(query, params).rowcount
+            connection.commit()
+
+        if rowcount < 1:
+            logger.debug("Found no matching users")
+
+        if rowcount > 1:
+            logger.warning("Found more than one matching user")
 
     def list_machine_identifiers(self) -> Sequence[str]:
         logger.debug("Listing machine identifiers")

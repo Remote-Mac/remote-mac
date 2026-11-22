@@ -1,5 +1,5 @@
 from enum import Enum
-from datetime import date, datetime  # noqa: TC003
+from datetime import datetime  # noqa: TC003
 from dataclasses import dataclass
 
 from pydantic import BaseModel
@@ -97,24 +97,26 @@ class Reservation(BaseModel):
     password_sent: bool = False
 
 
-type CreateUserRequest = UpdateUserRequest
-
-
-class UpdateUserByEmailRequest(BaseModel):
+class CreateUserByEmailRequest(BaseModel):
     email: str
     google_id: str | None = None
     is_enabled: bool = False
     is_admin: bool = False
 
 
-class UpdateUserByGoogleIDRequest(BaseModel):
+class CreateUserByGoogleIDRequest(BaseModel):
     email: str | None = None
     google_id: str
     is_enabled: bool = False
     is_admin: bool = False
 
 
-type UpdateUserRequest = UpdateUserByEmailRequest | UpdateUserByGoogleIDRequest
+type CreateUserRequest = CreateUserByEmailRequest | CreateUserByGoogleIDRequest
+
+
+class UpdateUserRequest(BaseModel):
+    old: User
+    new: User
 
 
 class DeleteUserByEmailRequest(BaseModel):

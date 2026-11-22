@@ -19,9 +19,7 @@ from remote_mac_server.models import (  # noqa: TC001
     ChangeReservationPasswordResponse,
 )
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
-from remote_mac_server.dependencies import (  # noqa: TC001
-    APIAuthDep,
-)
+from remote_mac_server.dependencies import APIAuthDep  # noqa: TC001
 
 logger = logging.getLogger(__name__)
 
