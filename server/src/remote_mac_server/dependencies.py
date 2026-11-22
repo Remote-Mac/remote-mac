@@ -8,9 +8,10 @@ from fastapi import Depends, Request
 
 from remote_mac_server.config import Config
 from remote_mac_server.config import load_config as _load_config
-from remote_mac_server.models import AuthenticatedUser
+from remote_mac_server.models import UserByGoogleID, AuthenticatedUser
 from remote_mac_server.database import Database
 from remote_mac_server.exceptions import (
+    ForbiddenError,
     UnauthorizedError,
     UnauthorizedPageError,
 )
@@ -49,6 +50,8 @@ def _authenticate(
 
         raise unauthorized
 
+    logger.debug("Checking auth session")
+
     session_token_hash = hashlib.sha256(session_token.encode()).hexdigest()
 
     session = database.read_auth_session(session_token_hash)
@@ -70,6 +73,13 @@ def _authenticate(
     if user is None:
         logger.warning(
             "Got a valid session for non-existent user, access denied",
+        )
+        raise unauthorized
+
+    if not isinstance(user, UserByGoogleID):
+        logger.warning(
+            "Got a valid session for a non-`UserByGoogleID` user"
+            ", access denied",
         )
         raise unauthorized
 
@@ -102,10 +112,62 @@ def require_authentication_api(
     )
 
 
+def require_admin_authorization_page(
+    request: Request,
+    database: DatabaseDep,
+) -> AuthenticatedUser:
+    logger.debug("Requiring admin authorization for a webpage")
+
+    auth = _authenticate(
+        request,
+        database,
+        UnauthorizedPageError("Not authenticated"),
+    )
+
+    if not auth.user.is_admin:
+        logger.debug("User is not an admin, access denied")
+
+        msg = "Access denied"
+        raise ForbiddenError(msg)
+
+    return auth
+
+
+def require_admin_authorization_api(
+    request: Request,
+    database: DatabaseDep,
+) -> AuthenticatedUser:
+    logger.debug("Requiring admin authorization for an API endpoint")
+
+    auth = _authenticate(
+        request,
+        database,
+        UnauthorizedError("Not authenticated"),
+    )
+
+    if not auth.user.is_admin:
+        logger.debug("User is not an admin, access denied")
+
+        msg = "Access denied"
+        raise ForbiddenError(msg)
+
+    return auth
+
+
 ConfigDep = Annotated[Config, Depends(get_config)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
+
 PageAuthDep = Annotated[
     AuthenticatedUser,
     Depends(require_authentication_page),
 ]
 APIAuthDep = Annotated[AuthenticatedUser, Depends(require_authentication_api)]
+
+AdminPageAuthDep = Annotated[
+    AuthenticatedUser,
+    Depends(require_admin_authorization_page),
+]
+AdminAPIAuthDep = Annotated[
+    AuthenticatedUser,
+    Depends(require_admin_authorization_api),
+]

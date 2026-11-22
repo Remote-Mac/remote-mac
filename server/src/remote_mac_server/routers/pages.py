@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi_error_map import ErrorAwareRouter
 
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
-from remote_mac_server.dependencies import PageAuthDep  # noqa: TC001
+from remote_mac_server.dependencies import PageAuthDep, AdminPageAuthDep  # noqa: TC001
 
 logger = logging.getLogger(__name__)
 
@@ -46,25 +46,25 @@ def main(*, _: PageAuthDep) -> FileResponse:
 
 
 @router.get("/admin")
-def admin(*, _: PageAuthDep) -> FileResponse:
+def admin(*, _: AdminPageAuthDep) -> FileResponse:
     return FileResponse("static/private/admin/index.html")
 
 
 @router.get("/admin/users")
-def admin_users(*, _: PageAuthDep) -> FileResponse:
+def admin_users(*, _: AdminPageAuthDep) -> FileResponse:
     return FileResponse("static/private/admin/users.html")
 
 
 @router.get("/admin/machines")
-def admin_machines(*, _: PageAuthDep) -> FileResponse:
+def admin_machines(*, _: AdminPageAuthDep) -> FileResponse:
     return FileResponse("static/private/admin/machines.html")
 
 
 @router.get("/admin/sessions")
-def admin_sessions(*, _: PageAuthDep) -> FileResponse:
+def admin_sessions(*, _: AdminPageAuthDep) -> FileResponse:
     return FileResponse("static/private/admin/sessions.html")
 
 
 @router.get("/admin/reservations")
-def admin_reservations(*, _: PageAuthDep) -> FileResponse:
+def admin_reservations(*, _: AdminPageAuthDep) -> FileResponse:
     return FileResponse("static/private/admin/reservations.html")

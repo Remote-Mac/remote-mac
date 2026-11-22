@@ -13,7 +13,7 @@ from remote_mac_server.models import (
     UpdateUserRequest,
 )
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
-from remote_mac_server.dependencies import APIAuthDep, DatabaseDep  # noqa: TC001
+from remote_mac_server.dependencies import DatabaseDep, AdminAPIAuthDep  # noqa: TC001
 
 logger = logging.getLogger(__name__)
 
@@ -59,13 +59,12 @@ def make_user(
 
 
 @router.get("/")
-def list_users(*, auth: APIAuthDep, database: DatabaseDep) -> Sequence[User]:
+def list_users(
+    *,
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
+) -> Sequence[User]:
     logger.debug("Processing a list users admin request")
-
-    if not auth.user.is_admin:
-        msg = "Access denied"
-        raise ForbiddenError(msg)
-
     return database.get_users()
 
 
@@ -73,14 +72,10 @@ def list_users(*, auth: APIAuthDep, database: DatabaseDep) -> Sequence[User]:
 def create_user(
     body: CreateUserRequest,
     *,
-    auth: APIAuthDep,
+    auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> User:
     logger.debug("Processing a create user admin request")
-
-    if not auth.user.is_admin:
-        msg = "Access denied"
-        raise ForbiddenError(msg)
 
     user = make_user(
         email=body.email,
@@ -103,14 +98,10 @@ def create_user(
 def update_user(
     body: UpdateUserRequest,
     *,
-    auth: APIAuthDep,
+    auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> User:
     logger.debug("Processing an update user admin request")
-
-    if not auth.user.is_admin:
-        msg = "Access denied"
-        raise ForbiddenError(msg)
 
     if not (body.old.google_id or body.old.email):
         raise HTTPException(
@@ -150,14 +141,10 @@ def update_user(
 def delete_user(
     body: DeleteUserRequest,
     *,
-    auth: APIAuthDep,
+    auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> None:
     logger.debug("Processing a delete user admin request")
-
-    if not auth.user.is_admin:
-        msg = "Access denied"
-        raise ForbiddenError(msg)
 
     if body.google_id:
         database.delete_user(user_id=body.google_id)
