@@ -35,6 +35,16 @@ class AuthenticatedUser:
     user: UserByGoogleID
 
 
+@dataclass(frozen=True, slots=True)
+class StartingEntry:
+    machine: str
+    remote_id: str
+    start: datetime
+    end: datetime
+    email: str
+    id: str
+
+
 class UserByEmail(BaseModel):
     email: str
     google_id: str | None = None

@@ -20,6 +20,7 @@ dependencies = [
   "google-auth>=2.62",
   "requests>=2.34.2",
   "uvicorn[standard]>=0.54",
+  "apscheduler>=3.11.3",
 ]
 scripts.main = "remote_mac_server:main"
 

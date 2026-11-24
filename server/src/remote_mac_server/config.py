@@ -41,11 +41,37 @@ class ReservationConfig:
 
 
 @dataclass(frozen=True)
+class EmailConfig:
+    api_key: str
+    api_base_url: str
+    domain: str
+    sender_name: str
+    sender_email: str
+    subject: str
+    body: str
+    datetime_format: str
+
+
+@dataclass(frozen=True)
+class PasswordConfig:
+    alphabet: str
+    length: int
+
+
+@dataclass(frozen=True)
+class SchedulerConfig:
+    interval: timedelta
+
+
+@dataclass(frozen=True)
 class Config:
     server: WebServerConfig
     database: DatabaseConfig
     auth: AuthConfig
     reservation: ReservationConfig
+    email: EmailConfig
+    password: PasswordConfig
+    scheduler: SchedulerConfig
 
 
 def load_config() -> Config:
@@ -108,6 +134,30 @@ def load_config() -> Config:
         )
         safety_gap: timedelta = timedelta(minutes=_safety_gap_minutes)
 
+        # Email
+        api_key: str = getenv_str("EMAIL_API_KEY", required=True)
+        api_base_url: str = getenv_str("EMAIL_API_BASE_URL", required=True)
+        domain: str = getenv_str("EMAIL_DOMAIN", required=True)
+        sender_name: str = getenv_str("EMAIL_SENDER_NAME", required=True)
+        sender_email: str = getenv_str("EMAIL_SENDER_EMAIL", required=True)
+        subject: str = getenv_str("EMAIL_SUBJECT", required=True)
+        body: str = getenv_str("EMAIL_BODY", required=True)
+        datetime_format: str = getenv_str(
+            "EMAIL_DATETIME_FORMAT",
+            required=True,
+        )
+
+        # Password
+        alphabet: str = getenv_str("PASSWORD_ALPHABET", required=True)
+        length: int = getenv_int("PASSWORD_LENGTH", required=True)
+
+        # Scheduler
+        _interval_seconds: int = getenv_int(
+            "SCHEDULER_INTERVAL_SECONDS",
+            required=True,
+        )
+        interval: timedelta = timedelta(seconds=_interval_seconds)
+
     except ValueError as e:
         logger.info(f"Loading config failed with {e!r}")
         logger.debug(traceback.format_exc())
@@ -130,4 +180,16 @@ def load_config() -> Config:
             future_cutoff=future_cutoff,
             safety_gap=safety_gap,
         ),
+        email=EmailConfig(
+            api_key=api_key,
+            api_base_url=api_base_url,
+            domain=domain,
+            sender_name=sender_name,
+            sender_email=sender_email,
+            subject=subject,
+            body=body,
+            datetime_format=datetime_format,
+        ),
+        password=PasswordConfig(alphabet=alphabet, length=length),
+        scheduler=SchedulerConfig(interval=interval),
     )

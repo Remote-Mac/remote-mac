@@ -11,6 +11,7 @@ from remote_mac_server.models import (
     AuthSession,
     Reservation,
     UserByEmail,
+    StartingEntry,
     UserByGoogleID,
     MinimalReservation,
 )
@@ -101,6 +102,30 @@ class Database:
             token_hash=row["token_hash"],
             status=row["status"],
             physical_status=row["physical_status"],
+        )
+
+    @staticmethod
+    def _make_reservation_from_row(row: sqlite3.Row) -> Reservation:
+        return Reservation(
+            id=row["id"],
+            machine_id=row["machine_id"],
+            user_google_id=row["user_google_id"],
+            status=row["status"],
+            start=row["starts_at"],
+            end=row["ends_at"],
+            type=row["type"],
+            password_sent=row["password_sent"],
+        )
+
+    @staticmethod
+    def _make_starting_entry_from_row(row: sqlite3.Row) -> StartingEntry:
+        return StartingEntry(
+            machine=row["machine"],
+            remote_id=row["remote_id"],
+            start=row["start"],
+            end=row["end"],
+            email=row["email"],
+            id=row["id"],
         )
 
     def create_auth_session(self, session: AuthSession) -> None:
@@ -553,3 +578,75 @@ class Database:
         with closing(self._connect(self.file)) as connection:
             connection.execute(query, params)
             connection.commit()
+
+    def start_reservation(self, id: str) -> None:  # noqa: A002
+        logger.debug(f"Starting reservation {id=}")
+
+        query: str = (
+            "UPDATE reservations SET status = 'started' WHERE id = :id;"
+        )
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def end_reservations(self, now: datetime) -> Sequence[Reservation]:
+        logger.debug(f"Ending reservations for now={now.isoformat()}")
+
+        query: str = (
+            "UPDATE reservations SET status = 'ended'"
+            " WHERE id IN ("
+            " SELECT id FROM reservations"
+            " WHERE (type IN ('user', 'admin'))"
+            " AND (status = 'started')"
+            " AND (unixepoch(ends_at) < unixepoch(:now))"
+            " )"
+            " RETURNING *;"
+        )
+        params: Mapping[str, Any] = {"now": now}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+            connection.commit()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no reservations")
+            return ()
+
+        return tuple(self._make_reservation_from_row(row) for row in rows)
+
+    def get_starting_entries(self, now: datetime) -> Sequence[StartingEntry]:
+        logger.debug(f"Getting starting entries for now={now.isoformat()}")
+
+        query: str = (
+            "SELECT m.id AS machine, m.remote_id AS remote_id,"
+            " r.starts_at AS start, r.ends_at AS end, u.email AS email,"
+            " r.id as id FROM reservations AS r"
+            " JOIN machines AS m ON r.machine_id = m.id"
+            " JOIN users AS u ON r.user_google_id = u.google_id"
+            " WHERE u.email IS NOT NULL"
+            " AND (r.type IN ('user', 'admin'))"
+            " AND (r.status = 'planned')"
+            " AND (unixepoch(r.starts_at) < unixepoch(:now));"
+        )
+        params: Mapping[str, Any] = {"now": now}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no starting entries")
+            return ()
+
+        return tuple(self._make_starting_entry_from_row(row) for row in rows)

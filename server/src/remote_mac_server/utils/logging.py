@@ -43,6 +43,8 @@ def setup(
 
     logging.getLogger("fastapi_error_map").setLevel(logging.DEBUG)
 
+    logging.getLogger("apscheduler").setLevel(logging.DEBUG)
+
     if logfile is not None:
         file = logging.FileHandler(logfile)
         file.setLevel(logging.DEBUG)
