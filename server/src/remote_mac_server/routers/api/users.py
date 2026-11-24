@@ -115,12 +115,7 @@ def update_user(
             detail="New user is invalid",
         )
 
-    user = make_user(
-        email=body.new.email,
-        google_id=body.new.google_id,
-        is_enabled=body.new.is_enabled,
-        is_admin=body.new.is_admin,
-    )
+    user = body.new
 
     if body.old.google_id:
         database.update_user(user_id=body.old.google_id, user=user)
