@@ -59,19 +59,12 @@ function createReservationCard(reservation) {
     new Date(reservation.end),
   );
 
-  // The password state is only meaningful before and during the session
-  if (["planned", "active"].includes(reservation.status)) {
+  if (reservation.status == "planned") {
     field("passwordStatus").hidden = false;
-
-    if (reservation.password_sent) {
-      field("passwordStatus").textContent = getText(
-        "Access password was sent to your email",
-      );
-    } else {
-      field("passwordStatus").textContent = getText(
-        "Access password was not sent yet",
-      );
-    }
+    field("passwordStatus").textContent = getText("Access password was not sent yet");
+  } else if (reservation.status == "started") {
+    field("passwordStatus").hidden = false;
+    field("passwordStatus").textContent = getText("Access password was sent to your email");
   }
 
   return card;

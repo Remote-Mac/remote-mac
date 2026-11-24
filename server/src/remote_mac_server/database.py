@@ -114,7 +114,6 @@ class Database:
             start=row["starts_at"],
             end=row["ends_at"],
             type=row["type"],
-            password_sent=row["password_sent"],
         )
 
     @staticmethod
@@ -508,7 +507,6 @@ class Database:
                 status=row["status"],
                 start=row["starts_at"],
                 end=row["ends_at"],
-                password_sent=row["password_sent"],
             )
             for row in rows
         )
@@ -558,9 +556,9 @@ class Database:
 
         query: str = (
             "INSERT INTO reservations (id, machine_id, user_google_id, status,"
-            " starts_at, ends_at, password_sent, type)"
+            " starts_at, ends_at, type)"
             " VALUES (:id, :machine_id, :user_google_id, :status, :starts_at,"
-            " :ends_at, :password_sent, :type);"
+            " :ends_at, :type);"
         )
         params: Mapping[str, Any] = {
             "id": reservation.id,
@@ -569,7 +567,6 @@ class Database:
             "status": reservation.status.value,
             "starts_at": reservation.start,
             "ends_at": reservation.end,
-            "password_sent": reservation.password_sent,
             "type": reservation.type.value,
         }
 

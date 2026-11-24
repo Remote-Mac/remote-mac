@@ -104,7 +104,6 @@ class Reservation(BaseModel):
     start: datetime
     end: datetime
     type: ReservationType
-    password_sent: bool = False
 
 
 class CreateUserByEmailRequest(BaseModel):
@@ -227,7 +226,6 @@ class MinimalReservation(BaseModel):
     status: ReservationStatus
     start: datetime
     end: datetime
-    password_sent: bool = False
 
 
 class CreateReservationSelfRequest(BaseModel):

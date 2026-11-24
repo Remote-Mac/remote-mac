@@ -31,6 +31,5 @@ CREATE TABLE IF NOT EXISTS reservations (
   status         TEXT NOT NULL,
   type           TEXT NOT NULL,
   starts_at      DATETIME NOT NULL,  -- ISO 8601 timestamp
-  ends_at        DATETIME NOT NULL,  -- ISO 8601 timestamp
-  password_sent  BOOLEAN NOT NULL CHECK (password_sent IN (0, 1))
+  ends_at        DATETIME NOT NULL  -- ISO 8601 timestamp
 );

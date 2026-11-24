@@ -382,7 +382,6 @@ def create_reservation(
         start=body.start,
         end=body.end,
         type=ReservationType.USER,
-        password_sent=False,
     )
 
     database.create_reservation(reservation)
@@ -392,5 +391,4 @@ def create_reservation(
         status=reservation.status,
         start=reservation.start,
         end=reservation.end,
-        password_sent=reservation.password_sent,
     )
