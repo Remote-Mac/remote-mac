@@ -298,18 +298,19 @@ class Database:
         conditions: list[str] = []
 
         if user_id is not None:
-            conditions.append("google_id = :google_id")
+            conditions.append("google_id = :old_google_id")
 
         if user_email is not None:
-            conditions.append("email = :email")
+            conditions.append("email = :old_email")
 
         query: str = (
-            "UPDATE users SET google_id = COALESCE(google_id, :google_id),"  # noqa: S608
-            " email = COALESCE(email, :email), is_enabled = :is_enabled,"
-            " is_admin = :is_admin"
+            "UPDATE users SET google_id = :google_id, email = :email,"  # noqa: S608
+            " is_enabled = :is_enabled, is_admin = :is_admin"
             f" WHERE {' OR '.join(conditions)};"
         )
         params: Mapping[str, Any] = {
+            "old_google_id": user_id,
+            "old_email": user_email,
             "google_id": user.google_id,
             "email": user.email,
             "is_enabled": user.is_enabled,
