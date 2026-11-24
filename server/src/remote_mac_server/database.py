@@ -533,7 +533,7 @@ class Database:
             " AND (status IN ('planned', 'started'))"
             " AND (unixepoch(starts_at) < unixepoch(:end))"
             " AND (unixepoch(ends_at) > unixepoch(:start))"
-            " ORDER BY starts_at ASC;"
+            " ORDER BY unixepoch(starts_at) ASC;"
         )
         params: Mapping[str, Any] = {
             "machine": machine,
