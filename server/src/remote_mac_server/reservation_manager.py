@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 def end_reservations(database: Database, config: Config) -> None:
-    logger.debug("Ending reservations")
+    logger.info("Ending reservations")
 
     now = datetime.now().astimezone() - config.reservation.safety_gap
     reservations = database.end_reservations(now)
@@ -21,7 +21,7 @@ def end_reservations(database: Database, config: Config) -> None:
 
 
 def start_reservations(database: Database, config: Config) -> None:
-    logger.debug("Starting reservations")
+    logger.info("Starting reservations")
 
     now = datetime.now().astimezone() + config.reservation.safety_gap
     entries = database.get_starting_entries(now)
@@ -62,7 +62,7 @@ def start_reservations(database: Database, config: Config) -> None:
             timeout=1,
         )
 
-        logger.info(
+        logger.debug(
             f"Sent an email: {email}"
             f", got a {response.status_code} response {response.json}",
         )
@@ -75,7 +75,7 @@ def start_reservations(database: Database, config: Config) -> None:
 
 
 async def update(database: Database, config: Config) -> None:
-    logger.debug("Updating reservations")
+    logger.info("Updating reservations")
 
     end_reservations(database, config)
     start_reservations(database, config)

@@ -34,7 +34,7 @@ def list_machines(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Sequence[Machine]:
-    logger.debug("Processing a list machines admin request")
+    logger.info("Processing a list machines admin request")
     return database.get_machines()
 
 
@@ -45,7 +45,7 @@ def create_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Machine:
-    logger.debug("Processing a create machine admin request")
+    logger.info("Processing a create machine admin request")
 
     token_hash = hashlib.sha256(body.token_plaintext.encode()).hexdigest()
 
@@ -72,7 +72,7 @@ def update_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Machine:
-    logger.debug("Processing an update machine admin request")
+    logger.info("Processing an update machine admin request")
 
     database.update_machine(id=body.old.id, machine=body.new)
     machine = database.find_machine(body.new.id)
@@ -91,7 +91,7 @@ def delete_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> None:
-    logger.debug("Processing a delete machine admin request")
+    logger.info("Processing a delete machine admin request")
     database.delete_machine(body.id)
 
 
@@ -101,5 +101,6 @@ def change_machine_password(
     *,
     auth: AdminAPIAuthDep,
 ) -> ChangeMachinePasswordResponse:
+    logger.info("Processing a change machine password admin request")
     # TODO: remove the mock
     return ChangeMachinePasswordResponse(id=body.id, password="NEW PASSWORD")  # noqa: S106

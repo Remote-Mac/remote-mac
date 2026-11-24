@@ -159,7 +159,7 @@ def load_config() -> Config:
         interval: timedelta = timedelta(seconds=_interval_seconds)
 
     except ValueError as e:
-        logger.info(f"Loading config failed with {e!r}")
+        logger.warning(f"Loading config failed with {e!r}")
         logger.debug(traceback.format_exc())
         raise
 

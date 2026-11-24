@@ -64,7 +64,7 @@ def list_users(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Sequence[User]:
-    logger.debug("Processing a list users admin request")
+    logger.info("Processing a list users admin request")
     return database.get_users()
 
 
@@ -75,7 +75,7 @@ def create_user(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> User:
-    logger.debug("Processing a create user admin request")
+    logger.info("Processing a create user admin request")
 
     user = make_user(
         email=body.email,
@@ -101,7 +101,7 @@ def update_user(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> User:
-    logger.debug("Processing an update user admin request")
+    logger.info("Processing an update user admin request")
 
     if not (body.old.google_id or body.old.email):
         raise HTTPException(
@@ -144,7 +144,7 @@ def delete_user(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> None:
-    logger.debug("Processing a delete user admin request")
+    logger.info("Processing a delete user admin request")
 
     if body.google_id:
         database.delete_user(user_id=body.google_id)
