@@ -239,10 +239,7 @@ class Database:
             " WHERE (google_id = :google_id AND email IS NULL)"
             " OR (email = :email AND google_id IS NULL);"
         )
-        params: Mapping[str, Any] = {
-            "google_id": user_id,
-            "email": user_email,
-        }
+        params: Mapping[str, Any] = {"google_id": user_id, "email": user_email}
 
         with closing(self._connect(self.file)) as connection:
             connection.execute(query, params)
