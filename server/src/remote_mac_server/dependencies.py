@@ -15,6 +15,7 @@ from remote_mac_server.exceptions import (
     UnauthorizedError,
     UnauthorizedPageError,
 )
+from remote_mac_server.connection_manager import ConnectionManager
 
 if TYPE_CHECKING:
     from fastapi.requests import Request
@@ -36,6 +37,14 @@ def get_database() -> Database:
         file=config.database.file,
         init_script=config.database.init_script,
     )
+
+
+@lru_cache
+def get_connection_manager() -> ConnectionManager:
+    config = get_config()
+    database = get_database()
+
+    return ConnectionManager(config=config.conn_manager, database=database)
 
 
 def _authenticate(
@@ -170,4 +179,9 @@ AdminPageAuthDep = Annotated[
 AdminAPIAuthDep = Annotated[
     AuthenticatedUser,
     Depends(require_admin_authorization_api),
+]
+
+ConnectionManagerDep = Annotated[
+    ConnectionManager,
+    Depends(get_connection_manager),
 ]

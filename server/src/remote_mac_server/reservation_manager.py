@@ -2,25 +2,54 @@ import logging
 import secrets
 from datetime import datetime
 
-import requests
+from fastapi import status
 
 from remote_mac_server.email import Email, send_email
 from remote_mac_server.config import Config  # noqa: TC001
 from remote_mac_server.database import Database  # noqa: TC001
+from remote_mac_server.connection_manager import (
+    ConnectionManager,
+    CommandRejectedError,
+    ClientUnavailableError,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def end_reservations(database: Database, config: Config) -> None:
+async def end_reservations(
+    database: Database,
+    config: Config,
+    manager: ConnectionManager,
+) -> None:
     logger.info("Ending reservations")
 
     now = datetime.now().astimezone() - config.reservation.safety_gap
-    reservations = database.end_reservations(now)
 
-    logger.debug(f"Ended reservations {reservations}")
+    entries = database.get_ending_entries(now)
+
+    logger.debug(f"Got entries to be ended {entries}")
+
+    for entry in entries:
+        logger.debug(f"Ending reservation {entry}")
+
+        try:
+            await manager.clear_reservation(
+                client_id=entry.machine,
+                reservation_id=entry.id,
+            )
+        except (ClientUnavailableError, CommandRejectedError) as e:
+            logger.debug(f"Failed to end reservation, got {e!r}")
+            return
+
+        # Update the reservation status
+        database.end_reservation(entry.id)
 
 
-def start_reservations(database: Database, config: Config) -> None:
+async def start_reservations(
+    database: Database,
+    config: Config,
+    manager: ConnectionManager,
+) -> None:
     logger.info("Starting reservations")
 
     now = datetime.now().astimezone() + config.reservation.safety_gap
@@ -34,7 +63,19 @@ def start_reservations(database: Database, config: Config) -> None:
             for _ in range(config.password.length)
         )
 
-        # TODO: Set the remote access password & handle failures
+        logger.debug(f"Starting reservation {entry}")
+
+        try:
+            await manager.set_reservation(
+                client_id=entry.machine,
+                reservation_id=entry.id,
+                start=entry.start,
+                end=entry.end,
+                password=password,
+            )
+        except (ClientUnavailableError, CommandRejectedError) as e:
+            logger.debug(f"Failed to start reservation, got {e!r}")
+            return
 
         # Send the email notification
         email_subject = config.email.subject
@@ -67,15 +108,20 @@ def start_reservations(database: Database, config: Config) -> None:
             f", got a {response.status_code} response {response.json}",
         )
 
-        if response.status_code != requests.codes.ok:
+        if response.status_code != status.HTTP_200_OK:
+            logger.debug("Failed to send reservation email")
             continue
 
         # Update the reservation status
         database.start_reservation(entry.id)
 
 
-async def update(database: Database, config: Config) -> None:
+async def update(
+    database: Database,
+    config: Config,
+    manager: ConnectionManager,
+) -> None:
     logger.info("Updating reservations")
 
-    end_reservations(database, config)
-    start_reservations(database, config)
+    await end_reservations(database, config, manager)
+    await start_reservations(database, config, manager)

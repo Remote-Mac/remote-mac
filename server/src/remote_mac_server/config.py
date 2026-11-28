@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 
 from remote_mac_server.utils import getenv_int, getenv_str
+from remote_mac_server.utils.env import getenv_float
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,13 @@ class SchedulerConfig:
 
 
 @dataclass(frozen=True)
+class ConnectionManagerConfig:
+    protocol_version: int
+    liveness_timeout: float
+    ack_timeout: float
+
+
+@dataclass(frozen=True)
 class Config:
     server: WebServerConfig
     database: DatabaseConfig
@@ -72,6 +80,7 @@ class Config:
     email: EmailConfig
     password: PasswordConfig
     scheduler: SchedulerConfig
+    conn_manager: ConnectionManagerConfig
 
 
 def load_config() -> Config:
@@ -158,6 +167,17 @@ def load_config() -> Config:
         )
         interval: timedelta = timedelta(seconds=_interval_seconds)
 
+        # Connection manager
+        protocol_version: int = getenv_int(
+            "WSCC_PROTOCOL_VERSION",
+            required=True,
+        )
+        liveness_timeout: float = getenv_float(
+            "WSCC_LIVENESS_TIMEOUT",
+            required=True,
+        )
+        ack_timeout: float = getenv_float("WSCC_ACK_TIMEOUT", required=True)
+
     except ValueError as e:
         logger.warning(f"Loading config failed with {e!r}")
         logger.debug(traceback.format_exc())
@@ -192,4 +212,9 @@ def load_config() -> Config:
         ),
         password=PasswordConfig(alphabet=alphabet, length=length),
         scheduler=SchedulerConfig(interval=interval),
+        conn_manager=ConnectionManagerConfig(
+            protocol_version=protocol_version,
+            liveness_timeout=liveness_timeout,
+            ack_timeout=ack_timeout,
+        ),
     )

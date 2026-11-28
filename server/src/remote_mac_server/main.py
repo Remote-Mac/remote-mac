@@ -13,7 +13,11 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from remote_mac_server.utils import getenv_str, setup_logging
 from remote_mac_server.routers import api, pages, public, daemon_api
 from remote_mac_server.exceptions import UnauthorizedPageError
-from remote_mac_server.dependencies import get_config, get_database
+from remote_mac_server.dependencies import (
+    get_config,
+    get_database,
+    get_connection_manager,
+)
 from remote_mac_server.routers.pages import redirect_to_login_error_handler
 from remote_mac_server.reservation_manager import update
 
@@ -28,10 +32,16 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
     config = get_config()
     database = get_database()
+    conn_manager = get_connection_manager()
 
     scheduler = AsyncIOScheduler()
     scheduler.add_job(
-        func=partial(update, database=database, config=config),
+        func=partial(
+            update,
+            database=database,
+            config=config,
+            manager=conn_manager,
+        ),
         trigger="interval",
         seconds=config.scheduler.interval.total_seconds(),
     )
