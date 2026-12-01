@@ -1,0 +1,6 @@
+{
+  "serverUrl": "wss://rm.example.com/api/ws",
+  "apiKey": "hunter2",
+  "statusInterval": "60s",
+  "logLevel": "debug"
+}
