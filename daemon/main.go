@@ -13,6 +13,7 @@ import (
 
 	"remote-mac/daemon/internal/config"
 	"remote-mac/daemon/internal/logging"
+	"remote-mac/daemon/internal/wsclient"
 )
 
 func main() {
@@ -52,8 +53,10 @@ func run() error {
 
 	slog.Info("starting", "server", config.ServerURL, "statusInterval", config.StatusInterval)
 
-	// TODO: connection loop, command executor, status ticker.
-	<-ctx.Done()
+	client := wsclient.New(config.ServerURL, config.APIKey)
+	if err := client.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		return err
+	}
 
 	slog.Info("shutting down")
 
