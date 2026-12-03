@@ -261,7 +261,7 @@ class ConnectionManager:
                 "v": self._config.protocol_version,
                 "type": "ack",
                 "id": message_id,
-                "payload": payload.model_dump_json(),
+                "payload": payload.model_dump(mode="json"),
             },
         )
 
