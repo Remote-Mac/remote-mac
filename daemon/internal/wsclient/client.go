@@ -32,12 +32,19 @@ const (
 var ErrRejected = errors.New("server rejected credentials")
 
 type Client struct {
-	url    string
-	apiKey string
+	url            string
+	apiKey         string
+	statusInterval time.Duration
+	handler        Handler
 }
 
-func New(serverURL string, apiKey string) *Client {
-	return &Client{url: serverURL, apiKey: apiKey}
+func New(serverURL string, apiKey string, statusInterval time.Duration, handler Handler) *Client {
+	return &Client{
+		url:            serverURL,
+		apiKey:         apiKey,
+		statusInterval: statusInterval,
+		handler:        handler,
+	}
 }
 
 // Run connects and reconnects until ctx is cancelled, then returns ctx.Err().
@@ -104,21 +111,9 @@ func (client *Client) session(ctx context.Context) (time.Duration, error) {
 	slog.Info("connected")
 
 	started := time.Now()
-	err = readLoop(ctx, conn)
+	err = newSession(conn, client.handler, client.statusInterval).run(ctx)
 
 	return time.Since(started), err
-}
-
-func readLoop(ctx context.Context, conn *websocket.Conn) error {
-	for {
-		_, data, err := conn.Read(ctx)
-		if err != nil {
-			return fmt.Errorf("read: %w", err)
-		}
-
-		// TODO: never log set-reservation bodies once they carry passwords.
-		slog.Debug("message received", "text", string(data))
-	}
 }
 
 // backoff returns an exponentially growing delay with full jitter:

@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"remote-mac/daemon/internal/config"
+	"remote-mac/daemon/internal/daemon"
 	"remote-mac/daemon/internal/logging"
 	"remote-mac/daemon/internal/wsclient"
 )
@@ -53,7 +54,7 @@ func run() error {
 
 	slog.Info("starting", "server", config.ServerURL, "statusInterval", config.StatusInterval)
 
-	client := wsclient.New(config.ServerURL, config.APIKey)
+	client := wsclient.New(config.ServerURL, config.APIKey, config.StatusInterval, daemon.HandleCommand)
 	if err := client.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
