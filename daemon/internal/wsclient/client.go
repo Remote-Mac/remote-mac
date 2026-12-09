@@ -36,14 +36,16 @@ type Client struct {
 	apiKey         string
 	statusInterval time.Duration
 	handler        Handler
+	status         StatusFunc
 }
 
-func New(serverURL string, apiKey string, statusInterval time.Duration, handler Handler) *Client {
+func New(serverURL string, apiKey string, statusInterval time.Duration, handler Handler, status StatusFunc) *Client {
 	return &Client{
 		url:            serverURL,
 		apiKey:         apiKey,
 		statusInterval: statusInterval,
 		handler:        handler,
+		status:         status,
 	}
 }
 
@@ -111,7 +113,7 @@ func (client *Client) session(ctx context.Context) (time.Duration, error) {
 	slog.Info("connected")
 
 	started := time.Now()
-	err = newSession(conn, client.handler, client.statusInterval).run(ctx)
+	err = newSession(conn, client.handler, client.statusInterval, client.status).run(ctx)
 
 	return time.Since(started), err
 }

@@ -18,7 +18,3 @@ type AckPayload struct {
 	OK    bool    `json:"ok"`
 	Error *string `json:"error"` // marshals to nil on success
 }
-
-type StatusPayload struct {
-	ActiveReservationID *string `json:"active_reservation_id"`
-}

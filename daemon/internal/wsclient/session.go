@@ -31,23 +31,27 @@ func (e *NackError) Error() string { return "request rejected: " + e.Reason }
 // arrival order.
 type Handler func(ctx context.Context, msgType string, payload json.RawMessage) error
 
+// StatusFunc builds the next status payload. onACK is called after the server acknowledged the report with ok=true.
+type StatusFunc func(ctx context.Context) (payload any, onACK func())
+
 // session is the state of an established connection.
 type session struct {
 	conn           *websocket.Conn
 	handler        Handler
 	statusInterval time.Duration
 	cmds           chan Envelope
-
-	mu      sync.Mutex
-	pending map[string]chan AckPayload
+	status         StatusFunc
+	mu             sync.Mutex
+	pending        map[string]chan AckPayload
 }
 
-func newSession(conn *websocket.Conn, handler Handler, statusInterval time.Duration) *session {
+func newSession(conn *websocket.Conn, handler Handler, statusInterval time.Duration, status StatusFunc) *session {
 	return &session{
 		conn:           conn,
 		handler:        handler,
 		statusInterval: statusInterval,
 		cmds:           make(chan Envelope, cmdQueueSize),
+		status:         status,
 		pending:        make(map[string]chan AckPayload),
 	}
 }
@@ -155,7 +159,7 @@ func (s *session) statusLoop(ctx context.Context) error {
 }
 
 func (s *session) reportStatus(ctx context.Context) error {
-	payload := StatusPayload{} // TODO: Actual status.
+	payload, onACK := s.status(ctx)
 
 	err := s.request(ctx, "status", payload)
 
@@ -163,6 +167,7 @@ func (s *session) reportStatus(ctx context.Context) error {
 
 	switch {
 	case err == nil:
+		onACK()
 		slog.Debug("status acknowledged")
 		return nil
 

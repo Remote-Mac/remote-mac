@@ -15,3 +15,11 @@ func SetPassword(password string) Command {
 		OKCodes: []int{0},
 	}
 }
+
+func GetRemoteID() Command {
+	return Command{
+		Path:    "/Applications/RustDesk.app/Contents/MacOS/RustDesk",
+		Args:    []string{"--get-id"},
+		OKCodes: []int{0},
+	}
+}

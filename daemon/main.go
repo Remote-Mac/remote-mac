@@ -14,6 +14,7 @@ import (
 	"remote-mac/daemon/internal/config"
 	"remote-mac/daemon/internal/daemon"
 	"remote-mac/daemon/internal/executor"
+	"remote-mac/daemon/internal/logbuf"
 	"remote-mac/daemon/internal/logging"
 	"remote-mac/daemon/internal/wsclient"
 )
@@ -40,7 +41,8 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	logger, err := logging.Setup(config.LogLevel)
+	memoryWriter := logbuf.New(256, 1024)
+	logger, err := logging.Setup(config.LogLevel, memoryWriter)
 	if err != nil {
 		return err
 	}
@@ -55,9 +57,11 @@ func run() error {
 
 	slog.Info("starting", "server", config.ServerURL, "statusInterval", config.StatusInterval)
 
-	handler := daemon.NewHandler(executor.New())
+	exec := executor.New()
+	handler := daemon.NewHandler(exec)
+	reporter := daemon.NewStatusReporter(handler, exec, memoryWriter)
 
-	client := wsclient.New(config.ServerURL, config.APIKey, config.StatusInterval, handler.Handle)
+	client := wsclient.New(config.ServerURL, config.APIKey, config.StatusInterval, handler.Handle, reporter.Report)
 	if err := client.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}

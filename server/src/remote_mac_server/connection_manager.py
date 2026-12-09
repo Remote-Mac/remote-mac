@@ -64,9 +64,15 @@ class AckMessage(BaseModel):
     payload: AckPayload
 
 
+class LogEntry(BaseModel):
+    seq: int
+    line: str
+
+
 class StatusPayload(BaseModel):
-    # TODO: declare actual fields that will be sent
-    active_reservation_id: str | None = None
+    boot_id: str = Field(alias="bootID")
+    remote_id: str | None = Field(default=None, alias="remoteID")
+    logs: list[LogEntry] = []
 
 
 class StatusMessage(BaseModel):
