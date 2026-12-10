@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac: Users</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link href="/app.css" rel="stylesheet" />
+    <script type="module" src="/admin/users.js" defer></script>
+    <script src="/bootstrap.bundle.min.js" defer></script>
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div class="container py-4 flex-grow-1">
+      <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+          <header
+            class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              <a
+                href="/admin"
+                class="small text-body-secondary text-decoration-none"
+                data-i18n
+                >Admin panel</a
+              >
+              <h1 class="fs-5 fw-semibold mb-0" data-i18n>Users</h1>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="add-user"
+              data-i18n
+            >
+              Add user
+            </button>
+          </header>
+
+          <div id="status-container" class="text-center mb-3 alert d-none">
+            <span id="status-text"></span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n>Email</th>
+                  <th scope="col" data-i18n>Google ID</th>
+                  <th scope="col" data-i18n>Enabled</th>
+                  <th scope="col" data-i18n>Admin</th>
+                  <th scope="col" class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody id="user-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="my-5 mb-3 text-center small">
+      <a href="/" class="text-body-secondary" data-i18n
+        >Back to the main page</a
+      >
+    </footer>
+
+    <div
+      class="modal fade"
+      id="user-modal"
+      tabindex="-1"
+      aria-labelledby="user-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <form class="modal-content" id="user-form" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="user-modal-title"></h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="user-email" class="form-label fs-6" data-i18n
+                >Email</label
+              >
+              <input
+                type="email"
+                class="form-control"
+                id="user-email"
+                name="email"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="user-google-id" class="form-label fs-6" data-i18n
+                >Google ID</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="user-google-id"
+                name="google_id"
+                autocomplete="off"
+              />
+              <div class="form-text small" data-i18n>
+                Fill in at least one of the two. A missing value is filled in on
+                the user's first sign-in
+              </div>
+            </div>
+
+            <div class="form-check form-switch mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="user-enabled"
+                name="is_enabled"
+              />
+              <label class="form-check-label" for="user-enabled" data-i18n
+                >Enabled</label
+              >
+            </div>
+
+            <div class="form-check form-switch mb-3">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="user-admin"
+                name="is_admin"
+              />
+              <label class="form-check-label" for="user-admin" data-i18n
+                >Admin</label
+              >
+            </div>
+
+            <div
+              id="form-status-container"
+              class="text-center mb-1 py-2 small alert d-none"
+            >
+              <span id="form-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" data-i18n>
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      class="modal fade"
+      id="delete-modal"
+      tabindex="-1"
+      aria-labelledby="delete-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="delete-modal-title" data-i18n>
+              Delete user
+            </h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <p class="mb-0" id="delete-text"></p>
+            <div
+              id="delete-status-container"
+              class="text-center mt-3 mb-0 py-2 small alert alert-danger d-none"
+            >
+              <span id="delete-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              id="delete-confirm"
+              data-i18n
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

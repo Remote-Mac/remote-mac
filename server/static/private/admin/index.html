@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac: Admin panel</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link href="/app.css" rel="stylesheet" />
+    <script type="module" src="/admin/index.js" defer></script>
+    <script src="/bootstrap.bundle.min.js" defer></script>
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div class="container py-4 flex-grow-1">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+          <header class="mb-4">
+            <h1 class="fs-5 fw-semibold mb-0" data-i18n>Admin panel</h1>
+          </header>
+
+          <nav class="list-group">
+            <a
+              href="/admin/users"
+              class="list-group-item list-group-item-action"
+            >
+              <div class="fw-semibold" data-i18n>Users</div>
+              <div class="small text-body-secondary" data-i18n>
+                Who can sign in, and who is an administrator
+              </div>
+            </a>
+            <a
+              href="/admin/machines"
+              class="list-group-item list-group-item-action"
+            >
+              <div class="fw-semibold" data-i18n>Machines</div>
+              <div class="small text-body-secondary" data-i18n>
+                Computers available for reservation
+              </div>
+            </a>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <footer class="my-5 mb-3 text-center small">
+      <a href="/" class="text-body-secondary" data-i18n
+        >Back to the main page</a
+      >
+    </footer>
+  </body>
+</html>

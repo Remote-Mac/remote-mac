@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac: Machines</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link href="/app.css" rel="stylesheet" />
+    <script type="module" src="/admin/machines.js" defer></script>
+    <script src="/bootstrap.bundle.min.js" defer></script>
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div class="container py-4 flex-grow-1">
+      <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+          <header
+            class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              <a
+                href="/admin"
+                class="small text-body-secondary text-decoration-none"
+                data-i18n
+                >Admin panel</a
+              >
+              <h1 class="fs-5 fw-semibold mb-0" data-i18n>Machines</h1>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="add-machine"
+              data-i18n
+            >
+              Add machine
+            </button>
+          </header>
+
+          <div id="status-container" class="text-center mb-3 alert d-none">
+            <span id="status-text"></span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n>Machine ID</th>
+                  <th scope="col" data-i18n>Remote ID</th>
+                  <th scope="col" data-i18n>Status</th>
+                  <th scope="col" data-i18n>Physical status</th>
+                  <th scope="col" class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody id="machine-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="my-5 mb-3 text-center small">
+      <a href="/" class="text-body-secondary" data-i18n
+        >Back to the main page</a
+      >
+    </footer>
+
+    <div
+      class="modal fade"
+      id="machine-modal"
+      tabindex="-1"
+      aria-labelledby="machine-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <form class="modal-content" id="machine-form" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="machine-modal-title"></h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="machine-id" class="form-label fs-6" data-i18n
+                >Machine ID</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="machine-id"
+                name="machine_id"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="machine-remote-id" class="form-label fs-6" data-i18n
+                >Remote ID</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="machine-remote-id"
+                name="remote_id"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="machine-token" class="form-label fs-6" data-i18n
+                >Access token</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="machine-token"
+                name="token"
+                autocomplete="off"
+              />
+              <div class="form-text small" id="machine-token-hint"></div>
+            </div>
+
+            <div id="machine-statuses">
+              <div class="row g-3 mb-3">
+                <div class="col-6">
+                  <label for="machine-status" class="form-label fs-6" data-i18n
+                    >Status</label
+                  >
+                  <select
+                    class="form-select"
+                    id="machine-status"
+                    name="status"
+                  ></select>
+                </div>
+                <div class="col-6">
+                  <label
+                    for="machine-physical-status"
+                    class="form-label fs-6"
+                    data-i18n
+                    >Physical status</label
+                  >
+                  <select
+                    class="form-select"
+                    id="machine-physical-status"
+                    name="physical_status"
+                  ></select>
+                </div>
+              </div>
+            </div>
+
+            <div
+              id="form-status-container"
+              class="text-center mb-1 py-2 small alert d-none"
+            >
+              <span id="form-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" data-i18n>
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      class="modal fade"
+      id="delete-modal"
+      tabindex="-1"
+      aria-labelledby="delete-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="delete-modal-title" data-i18n>
+              Delete machine
+            </h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <p class="mb-0" id="delete-text"></p>
+            <div
+              id="delete-status-container"
+              class="text-center mt-3 mb-0 py-2 small alert alert-danger d-none"
+            >
+              <span id="delete-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              id="delete-confirm"
+              data-i18n
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

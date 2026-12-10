@@ -28,3 +28,20 @@ export const api = {
   createReservation: (machine, start, end) =>
     request("POST", "/api/reservations", { machine, start, end }),
 };
+
+export const adminApi = {
+  users: () => request("GET", "/api/admin/users/"),
+  createUser: (user) => request("POST", "/api/admin/users/", user),
+  updateUser: (oldUser, newUser) =>
+    request("PUT", "/api/admin/users/", { old: oldUser, new: newUser }),
+  deleteUser: (user) => request("POST", "/api/admin/users/delete", user),
+
+  machines: () => request("GET", "/api/admin/machines/"),
+  createMachine: (machine) => request("POST", "/api/admin/machines/", machine),
+  updateMachine: (oldMachine, newMachine) =>
+    request("PUT", "/api/admin/machines/", {
+      old: oldMachine,
+      new: newMachine,
+    }),
+  deleteMachine: (id) => request("POST", "/api/admin/machines/delete", { id }),
+};
