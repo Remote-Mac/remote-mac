@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Installs the remote-mac-daemon on this Mac.
-#   ./setup.zsh              part 1: download files
-#   ./setup.zsh --continue   part 2: install and start the daemon
-#   ./setup.zsh --clean      part 3: remove temporary files and this script
+#   ./setup.zsh              part 1: install and set up RustDesk
+#   ./setup.zsh --download   part 2: download files
+#   ./setup.zsh --install    part 3: install and start the daemon
+#   ./setup.zsh --clean      part 4: remove temporary files and this script
 emulate -L zsh
 setopt errexit nounset pipefail
 
@@ -31,6 +32,22 @@ fetch() {
 }
 
 part1() {
+  open "https://rustdesk.com/download"
+
+  cat <<EOF
+RustDesk setup (opened rustdesk.com/download in your browser):
+  1. Download and install the binary matching this Mac's architecture.
+  2. Launch RustDesk and, in System Settings > Privacy & Security, grant it:
+    - Screen & System Audio Recording
+    - Accessibility
+  3. In the RustDesk app, install the system service so it starts on boot.
+  4. Check "Login Items & Extensions" to confirm RustDesk is allowed to run in the background.
+
+Then run:  $SCRIPT_PATH --download
+EOF
+}
+
+part2() {
   mkdir -p "$WORK_DIR"
   chmod 700 "$WORK_DIR"
 
@@ -40,17 +57,15 @@ part1() {
 
   cat <<EOF
 
-Part 1 done. Files are in $WORK_DIR.
-
+Done. Files are in $WORK_DIR.
 Edit $WORK_DIR/config.json and fill in the values for this machine.
-Verify that RustDesk is installed and is started on boot (check "Login Items & Extensions").
 
-Then run:  $SCRIPT_PATH --continue
+Then run:  $SCRIPT_PATH --install
 EOF
 }
 
-part2() {
-  [[ -d "$WORK_DIR" ]] || { print -u2 "Run $SCRIPT_PATH first."; exit 1 }
+part3() {
+  [[ -d "$WORK_DIR" ]] || { print -u2 "First run $SCRIPT_PATH --download."; exit 1 }
   cd "$WORK_DIR"
 
   sudo -v  # ask for the password once, up front
@@ -70,7 +85,7 @@ part2() {
 
   cat <<EOF
 
-Part 2 done. The daemon is loaded.
+Done. The daemon is loaded.
 
 Confirm that this machine shows up as connected on the server.
 
@@ -78,7 +93,7 @@ Then run:  $SCRIPT_PATH --clean
 EOF
 }
 
-part3() {
+part4() {
   rm -rf -- "$WORK_DIR"
   print "Removed $WORK_DIR"
 
@@ -88,7 +103,8 @@ part3() {
 
 case "${1:-}" in
   "")          part1 ;;
-  --continue)  part2 ;;
-  --clean)     part3 ;;
-  *) print -u2 "Usage: ${0:t} [--continue | --clean]"; exit 1 ;;
+  --download)  part2 ;;
+  --install)   part3 ;;
+  --clean)     part4 ;;
+  *) print -u2 "Usage: ${0:t} [--download | --install | --clean]"; exit 1 ;;
 esac
