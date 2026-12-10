@@ -6,6 +6,10 @@
 # Log files
 *.log
 
+# Caddy
+caddy-config/
+caddy-data/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

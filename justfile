@@ -3,7 +3,7 @@ set default-list := true
 # Run the server
 [working-directory("server")]
 start:
-    docker compose up --detach server
+    docker compose up --detach
 
 # Stop the server
 [working-directory("server")]

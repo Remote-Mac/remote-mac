@@ -1,0 +1,13 @@
+localhost {
+  encode zstd gzip
+  header Strict-Transport-Security "max-age=31536000"
+
+  handle_path /download/* {
+    root * /srv/download
+    file_server
+  }
+
+  handle {
+    reverse_proxy server:80
+  }
+}

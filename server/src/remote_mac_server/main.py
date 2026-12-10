@@ -88,6 +88,9 @@ def main() -> None:
         host=config.server.host,
         port=config.server.port,
         log_config=None,
+        workers=1,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
     )
 
 
