@@ -131,7 +131,7 @@ jobs:
           trap 'rm -f "$auth"' EXIT
           printf '%s' "$GH_TOKEN" | skopeo login --authfile "$auth" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
           mkdir -p "$RUNNER_TEMP/distribution"
-          skopeo copy --preserve-digests --authfile "$auth" "docker://$IMAGE@$DIGEST" "dir:$RUNNER_TEMP/distribution"
+          skopeo copy --all --preserve-digests --authfile "$auth" "docker://$IMAGE@$DIGEST" "dir:$RUNNER_TEMP/distribution"
           printf '%s  %s\n' "${DIGEST#sha256:}" "$RUNNER_TEMP/distribution/manifest.json" | sha256sum --check
           tar -cf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/distribution" .
           gh release upload "$release" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY"
