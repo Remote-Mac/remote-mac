@@ -1,0 +1,104 @@
+name: Build Remote Mac
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/remote-mac/remote-mac-server
+
+jobs:
+  build:
+    name: Build and smoke-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: daemon/go.mod
+          cache-dependency-path: daemon/go.sum
+      - name: Test and cross-compile the Mac agent
+        working-directory: daemon
+        run: |
+          go test ./...
+          mkdir -p ../server/download
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath -o "../server/download/remote-mac-daemon-darwin-$arch" .
+          done
+      - name: Build the server image
+        run: |
+          docker build --file server/Containerfile --tag remote-mac:tested \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" server
+      - name: Check login, schema and bundled files
+        run: bash .github/scripts/smoke-image.sh
+      - name: Export the tested image
+        if: github.event_name != 'pull_request'
+        run: docker save remote-mac:tested | gzip -1 > "${RUNNER_TEMP}/remote-mac.tar.gz"
+      - name: Upload the tested image
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tested-image
+          path: ${{ runner.temp }}/remote-mac.tar.gz
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    name: Publish tested image
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: publish-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      packages: write
+    outputs:
+      digest: ${{ steps.registry.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tested-image
+          path: ${{ runner.temp }}
+      - id: registry
+        name: Publish a commit-addressed image
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          reference="$IMAGE:sha-$GITHUB_SHA"
+          if docker pull "$reference" >/dev/null 2>&1; then
+            revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$reference")
+            test "$revision" = "$GITHUB_SHA"
+          else
+            gzip -dc "${RUNNER_TEMP}/remote-mac.tar.gz" | docker load
+            docker tag remote-mac:tested "$reference"
+            docker push "$reference"
+          fi
+          qualified=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$reference" | grep -F "$IMAGE@" | head -n 1)
+          digest=${qualified#*@}
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Published `%s@%s` from `%s`.\n' "$IMAGE" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  receipt:
+    name: Image ${{ needs.publish.outputs.digest }}
+    runs-on: ubuntu-latest
+    needs: publish
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: echo "Published and available for deployment."

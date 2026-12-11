@@ -43,6 +43,11 @@ RUN apk add --no-cache ca-certificates tzdata
 COPY --from=builder /python /python
 COPY --from=builder /server /server
 
+# CI places the cross-compiled macOS downloads here before building.
+# The repository's local Docker build also works without generated binaries.
+RUN mkdir -p /opt/remote-mac && \
+    if [ -d /server/download ]; then mv /server/download /opt/remote-mac/download; fi
+
 WORKDIR /server/
 
 CMD ["/server/.venv/bin/main"]

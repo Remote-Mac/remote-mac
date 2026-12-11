@@ -1,6 +1,7 @@
 # Miscellaneous
 **/*.log
 **/*.sql
+!database/init.sql
 **/*.sqlite
 **/Containerfile
 **/.dockerignore
