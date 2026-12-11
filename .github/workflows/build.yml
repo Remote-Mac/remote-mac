@@ -94,10 +94,52 @@ jobs:
           printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
           printf 'Published `%s@%s` from `%s`.\n' "$IMAGE" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
+  distribution:
+    name: Retain the exact published image for deployment and recovery
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: retain-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - name: Store content-addressed image in a deployment prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]
+          release="deployment-images-$(( (GITHUB_RUN_NUMBER - 1) / 500 + 1 ))"
+          asset="server-${DIGEST#sha256:}.tar"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$release/$asset"
+          if curl --silent --fail --location --head "$url" >/dev/null; then exit 0; fi
+          if ! gh release view "$release" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$release" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title "Deployment images ${release##*-}" \
+              --notes "Content-addressed deployment images for Remote Mac. Docker registry digests identify each archive." \
+              || gh release view "$release" --repo "$GITHUB_REPOSITORY" >/dev/null
+          fi
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y skopeo
+          fi
+          auth="$RUNNER_TEMP/registry-auth.json"
+          trap 'rm -f "$auth"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$auth" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          mkdir -p "$RUNNER_TEMP/distribution"
+          skopeo copy --preserve-digests --authfile "$auth" "docker://$IMAGE@$DIGEST" "dir:$RUNNER_TEMP/distribution"
+          printf '%s  %s\n' "${DIGEST#sha256:}" "$RUNNER_TEMP/distribution/manifest.json" | sha256sum --check
+          tar -cf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/distribution" .
+          gh release upload "$release" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY"
+
   receipt:
     name: Image ${{ needs.publish.outputs.digest }}
     runs-on: ubuntu-latest
-    needs: publish
+    needs: [publish, distribution]
     timeout-minutes: 2
     permissions: {}
     steps:
