@@ -1,25 +1,27 @@
-# type: ignore[ty:empty-body]
-
-
 import logging
+from uuid import uuid4
 from collections.abc import Sequence  # noqa: TC003
 
-from fastapi import status
+from fastapi import HTTPException, status
 from fastapi_error_map import ErrorAwareRouter
 
-from remote_mac_server.models import (  # noqa: TC001
+from remote_mac_server.models import (
     Reservation,
     EndSessionRequest,
     CancelReservationRequest,
     CreateReservationRequest,
     UpdateReservationRequest,
-    StartUnplannedSessionRequest,
-    StartUnplannedSessionResponse,
-    ChangeReservationPasswordRequest,
-    ChangeReservationPasswordResponse,
 )
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
-from remote_mac_server.dependencies import APIAuthDep  # noqa: TC001
+from remote_mac_server.dependencies import (  # noqa: TC001
+    DatabaseDep,
+    AdminAPIAuthDep,
+    ConnectionManagerDep,
+)
+from remote_mac_server.connection_manager import (
+    CommandRejectedError,
+    ClientUnavailableError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,55 +36,96 @@ router = ErrorAwareRouter(
 
 
 @router.get("/")
-def list_reservations(*, auth: APIAuthDep) -> Sequence[Reservation]:
-    pass
+def list_reservations(
+    *,
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
+) -> Sequence[Reservation]:
+    logger.info("Processing a list reservations admin request")
+    return database.get_reservations()
 
 
 @router.post("/")
 def create_reservation(
     body: CreateReservationRequest,
     *,
-    auth: APIAuthDep,
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
 ) -> Reservation:
-    pass
+    logger.info("Processing a create reservation admin request")
+
+    reservation = Reservation(
+        id=str(uuid4()),
+        machine_id=body.machine_id,
+        user_google_id=body.user_google_id,
+        status=body.status,
+        start=body.start,
+        end=body.end,
+        type=body.type,
+    )
+
+    database.create_reservation(reservation)
+    reservation = database.find_reservation(reservation.id)
+
+    if reservation is None:
+        logger.warning("Failed to find a just created reservation")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    return reservation
 
 
 @router.put("/")
 def update_reservation(
     body: UpdateReservationRequest,
     *,
-    auth: APIAuthDep,
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
 ) -> Reservation:
-    pass
+    logger.info("Processing an update reservation admin request")
+
+    database.update_reservation(id=body.old.id, reservation=body.new)
+    reservation = database.find_reservation(body.new.id)
+
+    if reservation is None:
+        logger.warning("Failed to find a just updated reservation")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    return reservation
 
 
 @router.post("/cancel")
 def cancel_reservation(
     body: CancelReservationRequest,
     *,
-    auth: APIAuthDep,
-) -> Reservation:
-    pass
-
-
-@router.post("/change-password")
-def change_reservation_password(
-    body: ChangeReservationPasswordRequest,
-    *,
-    auth: APIAuthDep,
-) -> ChangeReservationPasswordResponse:
-    pass
-
-
-@router.post("/start-unplanned-session")
-def start_unplanned_session(
-    body: StartUnplannedSessionRequest,
-    *,
-    auth: APIAuthDep,
-) -> StartUnplannedSessionResponse:
-    pass
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
+) -> None:
+    logger.info("Processing a cancel reservation admin request")
+    database.cancel_reservation(body.id)
 
 
 @router.post("/end-session")
-def end_session(body: EndSessionRequest, *, auth: APIAuthDep) -> Reservation:
-    pass
+async def end_session(
+    body: EndSessionRequest,
+    *,
+    auth: AdminAPIAuthDep,
+    database: DatabaseDep,
+    manager: ConnectionManagerDep,
+) -> None:
+    logger.info("Processing an end session admin request")
+
+    machine_id = database.get_machine_id_for_reservation(body.reservation_id)
+
+    logger.debug(f"Ending reservation {body.reservation_id}")
+
+    try:
+        await manager.clear_reservation(
+            client_id=machine_id,
+            reservation_id=body.reservation_id,
+        )
+    except (ClientUnavailableError, CommandRejectedError) as e:
+        logger.debug(f"Failed to end reservation, got {e!r}")
+        return
+
+    # Update the reservation status
+    database.end_reservation(body.reservation_id)

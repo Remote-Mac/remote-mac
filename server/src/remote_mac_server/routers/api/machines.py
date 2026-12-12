@@ -10,8 +10,6 @@ from remote_mac_server.models import (
     CreateMachineRequest,
     DeleteMachineRequest,
     UpdateMachineRequest,
-    ChangeMachinePasswordRequest,
-    ChangeMachinePasswordResponse,
 )
 from remote_mac_server.exceptions import ForbiddenError, UnauthorizedError
 from remote_mac_server.dependencies import DatabaseDep, AdminAPIAuthDep  # noqa: TC001
@@ -93,14 +91,3 @@ def delete_machine(
 ) -> None:
     logger.info("Processing a delete machine admin request")
     database.delete_machine(body.id)
-
-
-@router.post("/change-password")
-def change_machine_password(
-    body: ChangeMachinePasswordRequest,
-    *,
-    auth: AdminAPIAuthDep,
-) -> ChangeMachinePasswordResponse:
-    logger.info("Processing a change machine password admin request")
-    # TODO: remove the mock
-    return ChangeMachinePasswordResponse(id=body.id, password="NEW PASSWORD")  # noqa: S106

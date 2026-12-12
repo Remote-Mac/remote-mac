@@ -106,6 +106,18 @@ class Database:
         )
 
     @staticmethod
+    def _make_reservation_from_row(row: sqlite3.Row) -> Reservation:
+        return Reservation(
+            id=row["id"],
+            machine_id=row["machine_id"],
+            user_google_id=row["user_google_id"],
+            status=row["status"],
+            start=row["starts_at"],
+            end=row["ends_at"],
+            type=row["type"],
+        )
+
+    @staticmethod
     def _make_starting_entry_from_row(row: sqlite3.Row) -> StartingEntry:
         return StartingEntry(
             machine=row["machine"],
@@ -489,6 +501,45 @@ class Database:
         if rowcount > 1:
             logger.warning("Found more than one matching machine")
 
+    def find_reservation(self, id: str) -> Reservation | None:  # noqa: A002
+        logger.debug(f"Searching for reservation {id=}")
+
+        query: str = "SELECT * FROM reservations WHERE id = :id;"
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(
+                query,
+                params,
+            ).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no matching reservations")
+            return None
+
+        if len(rows) > 1:
+            logger.warning("Found more than one matching reservation")
+
+        return self._make_reservation_from_row(rows[0])
+
+    def get_reservations(self) -> Sequence[Reservation]:
+        logger.debug("Getting reservations")
+
+        query: str = "SELECT * FROM reservations ORDER BY starts_at ASC;"
+
+        with closing(self._connect(self.file)) as connection:
+            rows: list[sqlite3.Row] = connection.execute(query).fetchall()
+
+        logger.debug(f"Got rows {[dict(row) for row in rows]}")
+
+        if not rows:
+            logger.debug("Found no reservations")
+            return ()
+
+        return tuple(self._make_reservation_from_row(row) for row in rows)
+
     def get_reservations_for_user(
         self,
         user_id: str,
@@ -587,6 +638,36 @@ class Database:
             connection.execute(query, params)
             connection.commit()
 
+    def update_reservation(self, *, id: str, reservation: Reservation) -> None:  # noqa: A002
+        logger.debug(f"Updating reservation {id=} with {reservation}")
+
+        query: str = (
+            "UPDATE reservations SET id = :id, machine_id = :machine_id,"
+            " user_google_id = :user_google_id, status = :status,"
+            " starts_at = :starts_at, ends_at = :ends_at, type = :type"
+            " WHERE id = :old_id;"
+        )
+        params: Mapping[str, Any] = {
+            "old_id": id,
+            "id": reservation.id,
+            "machine_id": reservation.machine_id,
+            "user_google_id": reservation.user_google_id,
+            "status": reservation.status.value,
+            "starts_at": reservation.start,
+            "ends_at": reservation.end,
+            "type": reservation.type.value,
+        }
+
+        with closing(self._connect(self.file)) as connection:
+            rowcount = connection.execute(query, params).rowcount
+            connection.commit()
+
+        if rowcount < 1:
+            logger.debug("Found no matching reservations")
+
+        if rowcount > 1:
+            logger.warning("Found more than one matching reservation")
+
     def start_reservation(self, id: str) -> None:  # noqa: A002
         logger.debug(f"Starting reservation {id=}")
 
@@ -608,6 +689,32 @@ class Database:
         with closing(self._connect(self.file)) as connection:
             connection.execute(query, params)
             connection.commit()
+
+    def cancel_reservation(self, id: str) -> None:  # noqa: A002
+        logger.debug(f"Canceling reservation {id=}")
+
+        query: str = (
+            "UPDATE reservations SET status = 'canceled' WHERE id = :id;"
+        )
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def get_machine_id_for_reservation(self, id: str) -> str:  # noqa: A002
+        logger.debug(f"Getting machine ID for reservation {id=}")
+
+        query: str = "SELECT machine_id FROM reservations WHERE id = :id;"
+        params: Mapping[str, Any] = {"id": id}
+
+        with closing(self._connect(self.file)) as connection:
+            row: sqlite3.Row = connection.execute(
+                query,
+                params,
+            ).fetchone()
+
+        return row["machine_id"]
 
     def get_starting_entries(self, now: datetime) -> Sequence[StartingEntry]:
         logger.debug(f"Getting starting entries for now={now.isoformat()}")

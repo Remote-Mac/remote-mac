@@ -162,55 +162,22 @@ class DeleteMachineRequest(BaseModel):
     id: str
 
 
-class ChangeMachinePasswordRequest(BaseModel):
-    id: str
-    notify: bool = False
-
-
-class ChangeMachinePasswordResponse(BaseModel):
-    id: str
-    password: str
-
-
 class CreateReservationRequest(BaseModel):
     machine_id: str
     user_google_id: str
+    status: ReservationStatus
     start: datetime
     end: datetime
+    type: ReservationType
 
 
 class UpdateReservationRequest(BaseModel):
-    id: str
-    machine_id: str | None = None
-    user_google_id: str | None = None
-    start: datetime | None = None
-    end: datetime | None = None
+    old: Reservation
+    new: Reservation
 
 
 class CancelReservationRequest(BaseModel):
     id: str
-
-
-class ChangeReservationPasswordRequest(BaseModel):
-    id: str
-    notify: bool = True
-
-
-class ChangeReservationPasswordResponse(BaseModel):
-    id: str
-    password: str
-
-
-class StartUnplannedSessionRequest(BaseModel):
-    machine_id: str
-    user_google_id: str | None = None
-    start: datetime
-    end: datetime
-
-
-class StartUnplannedSessionResponse(BaseModel):
-    reservation: Reservation
-    password: str
 
 
 class EndSessionRequest(BaseModel):
