@@ -48,9 +48,13 @@ class EmailConfig:
     domain: str
     sender_name: str
     sender_email: str
-    subject: str
-    body: str
     datetime_format: str
+
+
+@dataclass(frozen=True)
+class AccessAppConfig:
+    name: str
+    url: str
 
 
 @dataclass(frozen=True)
@@ -78,6 +82,7 @@ class Config:
     auth: AuthConfig
     reservation: ReservationConfig
     email: EmailConfig
+    access_app: AccessAppConfig
     password: PasswordConfig
     scheduler: SchedulerConfig
     conn_manager: ConnectionManagerConfig
@@ -149,12 +154,14 @@ def load_config() -> Config:
         domain: str = getenv_str("EMAIL_DOMAIN", required=True)
         sender_name: str = getenv_str("EMAIL_SENDER_NAME", required=True)
         sender_email: str = getenv_str("EMAIL_SENDER_EMAIL", required=True)
-        subject: str = getenv_str("EMAIL_SUBJECT", required=True)
-        body: str = getenv_str("EMAIL_BODY", required=True)
         datetime_format: str = getenv_str(
             "EMAIL_DATETIME_FORMAT",
             required=True,
         )
+
+        # Access app
+        name: str = getenv_str("ACCESS_APP_NAME", required=True)
+        url: str = getenv_str("ACCESS_APP_URL", required=True)
 
         # Password
         alphabet: str = getenv_str("PASSWORD_ALPHABET", required=True)
@@ -206,10 +213,9 @@ def load_config() -> Config:
             domain=domain,
             sender_name=sender_name,
             sender_email=sender_email,
-            subject=subject,
-            body=body,
             datetime_format=datetime_format,
         ),
+        access_app=AccessAppConfig(name=name, url=url),
         password=PasswordConfig(alphabet=alphabet, length=length),
         scheduler=SchedulerConfig(interval=interval),
         conn_manager=ConnectionManagerConfig(

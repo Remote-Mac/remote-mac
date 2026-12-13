@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Початок бронювання на {{ machine }}</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 16px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    "
+  >
+    <div style="max-width: 560px; margin: 0 auto">
+      <h2 style="margin: 0 0 16px">
+        Ваше бронювання на {{ machine }} незабаром розпочнеться
+      </h2>
+
+      <table
+        role="presentation"
+        cellpadding="0"
+        cellspacing="0"
+        style="border-collapse: collapse; margin-bottom: 16px"
+      >
+        <tr>
+          <td style="padding: 4px 16px 4px 0">Програма:</td>
+          <td style="padding: 4px 0">
+            <b><a href="{{ app_url }}">{{ app_name }}</a></b>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 16px 4px 0">ID:</td>
+          <td
+            style="
+              padding: 4px 0;
+              font-family: Consolas, Menlo, &quot;Courier New&quot;, monospace;
+              font-size: 18px;
+            "
+          >
+            <b>{{ remote_id }}</b>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 16px 4px 0">Пароль:</td>
+          <td
+            style="
+              padding: 4px 0;
+              font-family: Consolas, Menlo, &quot;Courier New&quot;, monospace;
+              font-size: 18px;
+            "
+          >
+            <b>{{ password }}</b>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 16px 4px 0">Початок:</td>
+          <td style="padding: 4px 0">{{ start }} {{ timezone_label }}</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 16px 4px 0">Кінець:</td>
+          <td style="padding: 4px 0">{{ end }} {{ timezone_label }}</td>
+        </tr>
+      </table>
+
+      <p style="margin: 0 0 16px">
+        Пароль дійсний лише протягом бронювання. Не передавайте ці дані іншим
+        людям.
+      </p>
+
+      <p style="margin: 0; padding: 12px; border-left: 4px solid #d9534f">
+        Перед завершенням бронювання збережіть усі дані та вийдіть з усіх
+        облікових записів (Apple ID, Git, браузер тощо). Підключення буде
+        розірвано автоматично о {{ end }} {{ timezone_label }}. Після цього
+        комп'ютер стає доступним іншим користувачам, тому дані, що залишаться на
+        ньому, можуть бути втрачені або переглянуті іншими людьми.
+      </p>
+    </div>
+  </body>
+</html>

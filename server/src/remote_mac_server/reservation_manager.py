@@ -4,9 +4,13 @@ from datetime import datetime
 
 from fastapi import status
 
-from remote_mac_server.email import Email, send_email
+from remote_mac_server.mail import send_email
 from remote_mac_server.config import Config  # noqa: TC001
 from remote_mac_server.database import Database  # noqa: TC001
+from remote_mac_server.mail.render import (
+    ResevationStartEmailContext,
+    render_reservation_start_email,
+)
 from remote_mac_server.connection_manager import (
     ConnectionManager,
     CommandRejectedError,
@@ -78,21 +82,34 @@ async def start_reservations(
             return
 
         # Send the email notification
-        email_subject = config.email.subject
-        email_body = config.email.body.format(
-            machine=entry.machine,
-            remote_id=entry.remote_id,
-            start=entry.start.strftime(config.email.datetime_format),
-            end=entry.end.strftime(config.email.datetime_format),
-            password=password,
-        )
 
-        email = Email(
-            sender_name=config.email.sender_name,
-            sender_email=config.email.sender_email,
+        timezone_label = ""
+        if entry.start.tzinfo is not None:
+            tzname = entry.start.tzinfo.tzname(None)
+            if tzname is not None:
+                timezone_label = tzname
+
+        start = entry.start.strftime(config.email.datetime_format)
+        end = entry.end.strftime(config.email.datetime_format)
+
+        context = ResevationStartEmailContext(
             recipient_email=entry.email,
-            subject=email_subject,
-            body=email_body,
+            recipient_name=None,
+            sender_email=config.email.sender_email,
+            sender_name=config.email.sender_name,
+            timezone_label=timezone_label,
+            remote_id=entry.remote_id,
+            password=password,
+            app_name=config.access_app.name,
+            app_url=config.access_app.url,
+            machine=entry.machine,
+            start=start,
+            end=end,
+        )
+        email = render_reservation_start_email(
+            "reservation-start",
+            "uk",
+            context,
         )
 
         response = send_email(

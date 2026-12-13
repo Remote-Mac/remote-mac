@@ -2,19 +2,17 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 
 import requests
+from pydantic import BaseModel
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-@dataclass
-class Email:
+class RenderedEmail(BaseModel):
+    recipient: str
+    sender: str
     subject: str
-    body: str
-    sender_email: str
-    recipient_email: str
-    sender_name: str | None = None
-    recipient_name: str | None = None
+    body_html: str
 
 
 @dataclass
@@ -27,24 +25,14 @@ def send_email(
     api_base_url: str,
     api_key: str,
     domain: str,
-    email: Email,
+    email: RenderedEmail,
     timeout: float = 5,
 ) -> EmailResponse:
-    if email.sender_name:
-        _from = f"{email.sender_name} <{email.sender_email}>"
-    else:
-        _from = f"<{email.sender_email}>"
-
-    if email.recipient_name:
-        _to = f"{email.recipient_name} <{email.recipient_email}>"
-    else:
-        _to = f"<{email.recipient_email}>"
-
     payload = {
-        "from": _from,
-        "to": _to,
+        "from": email.sender,
+        "to": email.recipient,
         "subject": email.subject,
-        "html": email.body,
+        "html": email.body_html,
     }
 
     response = requests.post(
