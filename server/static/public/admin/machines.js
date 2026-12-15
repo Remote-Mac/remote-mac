@@ -87,8 +87,8 @@ function createRow(machine) {
   actions.append(edit, remove);
 
   row.append(
-    el("td", "text-break fw-semibold", machine.id),
-    el("td", "text-break small text-body-secondary", machine.remote_id ?? "—"),
+    el("td", "fw-semibold", machine.id),
+    el("td", "small text-body-secondary", machine.remote_id ?? "—"),
     status,
     physical,
     actions,

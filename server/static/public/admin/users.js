@@ -66,8 +66,8 @@ function createRow(user) {
   const row = el("tr");
 
   row.append(
-    el("td", "text-break", user.email ?? "—"),
-    el("td", "text-break small text-body-secondary", user.google_id ?? "—"),
+    el("td", "", user.email ?? "—"),
+    el("td", "small text-body-secondary", user.google_id ?? "—"),
   );
 
   const enabled = el("td");

@@ -7,6 +7,14 @@ $body-secondary-bg-dark: #3d3d3d;
 $body-tertiary-bg-dark: #383838;
 $border-color-dark: #4a4a4a;
 
+// More horizontal space between table columns (Bootstrap default: .5rem)
+$table-cell-padding-x: 1.5rem;
+
+// A clearer difference between striped rows (default: .05) and lighter lines
+// between the rows
+$table-striped-bg-factor: 0.08;
+$table-border-color: #5c5c5c;
+
 // Configuration
 @import "bootstrap/scss/variables";
 @import "bootstrap/scss/variables-dark";
@@ -20,6 +28,7 @@ $border-color-dark: #4a4a4a;
 @import "bootstrap/scss/type";
 @import "bootstrap/scss/containers";
 @import "bootstrap/scss/grid";
+@import "bootstrap/scss/tables";
 @import "bootstrap/scss/forms";
 @import "bootstrap/scss/buttons";
 @import "bootstrap/scss/transitions";
@@ -34,3 +43,13 @@ $border-color-dark: #4a4a4a;
 
 // Utilities
 @import "bootstrap/scss/utilities/api";
+
+// On a narrow screen keep a table wide enough to read and let the
+// .table-responsive wrapper scroll sideways instead of squeezing the columns
+.table-responsive > .table {
+  min-width: 44rem;
+
+  > :not(caption) > * > * {
+    white-space: nowrap;
+  }
+}
