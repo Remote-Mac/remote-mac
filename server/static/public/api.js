@@ -44,4 +44,22 @@ export const adminApi = {
       new: newMachine,
     }),
   deleteMachine: (id) => request("POST", "/api/admin/machines/delete", { id }),
+
+  reservations: () => request("GET", "/api/admin/reservations/"),
+  createReservation: (reservation) =>
+    request("POST", "/api/admin/reservations/", reservation),
+  updateReservation: (oldReservation, newReservation) =>
+    request("PUT", "/api/admin/reservations/", {
+      old: oldReservation,
+      new: newReservation,
+    }),
+  cancelReservation: (id) =>
+    request("POST", "/api/admin/reservations/cancel", { id }),
+  // Ends the session on the machine, which disconnects the user. The server
+  // answers 200 even when the machine is unreachable, so check the status
+  // of the reservation afterwards.
+  endSession: (reservationId) =>
+    request("POST", "/api/admin/reservations/end-session", {
+      reservation_id: reservationId,
+    }),
 };

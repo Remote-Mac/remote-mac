@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote Mac: Reservations</title>
+    <style>
+      html {
+        background: #333333;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link href="/app.css" rel="stylesheet" />
+    <script type="module" src="/admin/reservations.js" defer></script>
+    <script src="/bootstrap.bundle.min.js" defer></script>
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div class="container py-4 flex-grow-1">
+      <div class="row justify-content-center">
+        <div class="col-12">
+          <header
+            class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              <a
+                href="/admin"
+                class="small text-body-secondary text-decoration-none"
+                data-i18n
+                >Admin panel</a
+              >
+              <h1 class="fs-5 fw-semibold mb-0" data-i18n>Reservations</h1>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="add-reservation"
+              data-i18n
+            >
+              Add reservation
+            </button>
+          </header>
+
+          <div class="form-check form-switch mb-3">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="show-finished"
+            />
+            <label class="form-check-label" for="show-finished" data-i18n
+              >Show ended and canceled</label
+            >
+          </div>
+
+          <div id="status-container" class="text-center mb-3 alert d-none">
+            <span id="status-text"></span>
+          </div>
+
+          <div class="table-responsive">
+            <table
+              class="table table-striped align-middle"
+              style="min-width: 64rem"
+            >
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n>Machine</th>
+                  <th scope="col" data-i18n>User</th>
+                  <th scope="col" data-i18n>Start</th>
+                  <th scope="col" data-i18n>End</th>
+                  <th scope="col" data-i18n>Type</th>
+                  <th scope="col" data-i18n>Status</th>
+                  <th scope="col" class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody id="reservation-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="my-5 mb-3 text-center small">
+      <a href="/" class="text-body-secondary" data-i18n
+        >Back to the main page</a
+      >
+    </footer>
+
+    <div
+      class="modal fade"
+      id="reservation-modal"
+      tabindex="-1"
+      aria-labelledby="reservation-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <form class="modal-content" id="reservation-form" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="reservation-modal-title"></h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="reservation-machine" class="form-label fs-6" data-i18n
+                >Machine</label
+              >
+              <select
+                class="form-select"
+                id="reservation-machine"
+                name="machine_id"
+              ></select>
+            </div>
+
+            <div class="mb-3">
+              <label for="reservation-user" class="form-label fs-6" data-i18n
+                >User</label
+              >
+              <select
+                class="form-select"
+                id="reservation-user"
+                name="user_google_id"
+              ></select>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-sm-6">
+                <label for="reservation-start" class="form-label fs-6" data-i18n
+                  >Start</label
+                >
+                <input
+                  type="datetime-local"
+                  class="form-control"
+                  id="reservation-start"
+                  name="start"
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="reservation-end" class="form-label fs-6" data-i18n
+                  >End</label
+                >
+                <input
+                  type="datetime-local"
+                  class="form-control"
+                  id="reservation-end"
+                  name="end"
+                />
+              </div>
+              <div class="col-12 form-text small mt-1" id="timezone-hint"></div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label for="reservation-type" class="form-label fs-6" data-i18n
+                  >Type</label
+                >
+                <select
+                  class="form-select"
+                  id="reservation-type"
+                  name="type"
+                ></select>
+              </div>
+              <div class="col-6">
+                <label for="reservation-status" class="form-label fs-6" data-i18n
+                  >Status</label
+                >
+                <select
+                  class="form-select"
+                  id="reservation-status"
+                  name="status"
+                ></select>
+              </div>
+              <div class="col-12 form-text small mt-1" data-i18n>
+                Changing the status here does not start or end the session on
+                the computer. Use the End button to end a running session
+              </div>
+            </div>
+
+            <div
+              id="form-status-container"
+              class="text-center mb-1 py-2 small alert d-none"
+            >
+              <span id="form-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" data-i18n>Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      class="modal fade"
+      id="confirm-modal"
+      tabindex="-1"
+      aria-labelledby="confirm-modal-title"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="confirm-modal-title"></h2>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <p class="mb-0" id="confirm-text"></p>
+            <div
+              id="confirm-status-container"
+              class="text-center mt-3 mb-0 py-2 small alert alert-danger d-none"
+            >
+              <span id="confirm-status-text"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+              data-i18n
+            >
+              Back
+            </button>
+            <button type="button" class="btn btn-danger" id="confirm-button"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
