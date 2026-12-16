@@ -1,8 +1,15 @@
 export class ApiError extends Error {
-  constructor(status) {
+  constructor(status, detail) {
     super(`HTTP ${status}`);
     this.status = status;
+    // The `detail` message of the response, if there is one
+    this.detail = detail;
   }
+}
+
+function redirectToLogin() {
+  const next = location.pathname + location.search;
+  location.assign(`/login?${new URLSearchParams({ next })}`);
 }
 
 async function request(method, path, body) {
@@ -13,7 +20,20 @@ async function request(method, path, body) {
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status);
+    let detail;
+
+    try {
+      detail = (await response.json()).detail;
+    } catch {
+      // The body is not JSON, so there is no reason to add
+    }
+
+    // The session is gone: sign in again and come back to this page
+    if (response.status === 401) {
+      redirectToLogin();
+    }
+
+    throw new ApiError(response.status, detail);
   }
 
   const text = await response.text();
