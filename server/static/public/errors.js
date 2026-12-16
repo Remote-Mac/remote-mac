@@ -7,6 +7,7 @@ const KNOWN_DETAILS = new Set([
   "Bad machine ID",
   "End time must be after start time",
   "End time must not be too far in the future",
+  "Reservation duration is too small",
   "Reservation duration is too large",
   "Start time must not be too far in the past",
   "Time range is not available for reservation",

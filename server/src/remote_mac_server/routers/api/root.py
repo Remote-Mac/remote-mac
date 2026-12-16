@@ -300,7 +300,7 @@ def create_reservation(
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Reservation duration is too large",
+            detail="Reservation duration is too small",
         )
 
     # Enforce maximum reservation duration
