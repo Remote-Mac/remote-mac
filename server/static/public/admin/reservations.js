@@ -86,14 +86,25 @@ function createRow(reservation) {
   const row = el("tr");
 
   const type = el("td");
-  type.append(badge(getText(reservation.type), "bg-secondary-subtle text-secondary-emphasis"));
+  type.append(
+    badge(
+      getText(reservation.type),
+      "bg-secondary-subtle text-secondary-emphasis",
+    ),
+  );
 
   const status = el("td");
-  status.append(badge(getText(reservation.status), statusStyles[reservation.status]));
+  status.append(
+    badge(getText(reservation.status), statusStyles[reservation.status]),
+  );
 
   const actions = el("td", "text-end text-nowrap");
 
-  const edit = el("button", "btn btn-sm btn-outline-secondary me-2", getText("Edit"));
+  const edit = el(
+    "button",
+    "btn btn-sm btn-outline-secondary me-2",
+    getText("Edit"),
+  );
   edit.type = "button";
   edit.addEventListener("click", () => openEditor(reservation));
 
@@ -194,7 +205,11 @@ function openEditor(reservation) {
       label: reservation.user_google_id,
     });
   }
-  fillSelect(form.elements.user_google_id, userOptions, reservation?.user_google_id);
+  fillSelect(
+    form.elements.user_google_id,
+    userOptions,
+    reservation?.user_google_id,
+  );
 
   fillSelect(
     form.elements.type,
@@ -351,7 +366,8 @@ confirmButton.addEventListener("click", async () => {
     }
   } catch (err) {
     console.error(`Reservation ${kind} failed:`, err);
-    document.getElementById("confirm-status-text").textContent = saveErrorText(err);
+    document.getElementById("confirm-status-text").textContent =
+      saveErrorText(err);
     confirmStatus.classList.remove("d-none");
   } finally {
     confirmButton.disabled = false;

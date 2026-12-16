@@ -2,7 +2,6 @@ export class ApiError extends Error {
   constructor(status, detail) {
     super(`HTTP ${status}`);
     this.status = status;
-    // The `detail` message of the response, if there is one
     this.detail = detail;
   }
 }
@@ -25,10 +24,9 @@ async function request(method, path, body) {
     try {
       detail = (await response.json()).detail;
     } catch {
-      // The body is not JSON, so there is no reason to add
+      detail = null;
     }
 
-    // The session is gone: sign in again and come back to this page
     if (response.status === 401) {
       redirectToLogin();
     }
@@ -75,9 +73,6 @@ export const adminApi = {
     }),
   cancelReservation: (id) =>
     request("POST", "/api/admin/reservations/cancel", { id }),
-  // Ends the session on the machine, which disconnects the user. The server
-  // answers 200 even when the machine is unreachable, so check the status
-  // of the reservation afterwards.
   endSession: (reservationId) =>
     request("POST", "/api/admin/reservations/end-session", {
       reservation_id: reservationId,
