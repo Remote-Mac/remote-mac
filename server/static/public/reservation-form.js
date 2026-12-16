@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { errorText } from "./errors.js";
 import { formatTimeRange, getText, timeZone } from "./i18n.js";
 
 const modalElement = document.getElementById("reservation-modal");
@@ -8,6 +9,9 @@ const machineSelect = formElement.elements.machine;
 const dateInput = formElement.elements.date;
 const startInput = formElement.elements.start;
 const endInput = formElement.elements.end;
+
+// The server accepts a start time this much before the current minute
+const PAST_TOLERANCE_MS = 20_000;
 
 let availability = new Array();
 
@@ -21,6 +25,12 @@ function toDateString(date) {
 
 function toDate(date, time) {
   return new Date(`${date}T${time}`);
+}
+
+function floorToMinute(date) {
+  const floored = new Date(date);
+  floored.setSeconds(0, 0);
+  return floored;
 }
 
 function _showStatus(containerElement, textElement, text, alert) {
@@ -70,7 +80,7 @@ async function loadMachines() {
     );
   } catch (err) {
     console.error("Loading machines failed:", err);
-    showStatus(getText("Failed to load the list of machines"), (alert = true));
+    showStatus(errorText(err, "Failed to load the list of machines"), true);
   }
 }
 
@@ -91,10 +101,15 @@ async function loadAvailability() {
       toDate(dateInput.value, "00:00:00"),
     );
 
-    availability = slots.map(({ start, end }) => ({
-      start: new Date(start),
-      end: new Date(end),
-    }));
+    // Time that has already passed can't be reserved
+    const now = floorToMinute(new Date());
+
+    availability = slots
+      .map(({ start, end }) => ({
+        start: new Date(Math.max(new Date(start), now)),
+        end: new Date(end),
+      }))
+      .filter(({ start, end }) => start < end);
 
     if (!availability.length) {
       showStatus(getText("No free time on this day"));
@@ -119,7 +134,7 @@ async function loadAvailability() {
     showStatus();
   } catch (err) {
     console.error("Loading availability failed:", err);
-    showStatus(getText("Failed to load availability"), (alert = true));
+    showStatus(errorText(err, "Failed to load availability"), true);
   }
 }
 
@@ -142,6 +157,11 @@ function getValidationNote() {
 
   if (start >= end) {
     return getText("The end time must be after the start time");
+  }
+
+  // The same rule as on the server
+  if (floorToMinute(new Date()) - start > PAST_TOLERANCE_MS) {
+    return getText("The start time is in the past");
   }
 
   let isAvailable = availability.some(
@@ -184,6 +204,10 @@ async function submitForm(event) {
   let start = toDate(dateInput.value, startInput.value);
   let end = toDate(dateInput.value, endInput.value);
 
+  const submit = formElement.querySelector("[type=submit]");
+  // Don't send the same reservation twice
+  submit.disabled = true;
+
   try {
     const reservation = await api.createReservation(
       machineSelect.value,
@@ -196,7 +220,19 @@ async function submitForm(event) {
     return reservation;
   } catch (err) {
     console.error("Creating reservation failed:", err);
-    showStatus(err, (alert = true));
+
+    // What the form shows may be out of date: another reservation was made
+    // or a machine was removed since it was loaded
+    if (err.detail === "Time range is not available for reservation") {
+      await loadAvailability();
+    } else if (err.detail === "Bad machine ID") {
+      await loadMachines();
+      await loadAvailability();
+    }
+
+    showStatus(errorText(err, "Failed to create the reservation"), true);
+  } finally {
+    validate();
   }
 }
 
@@ -227,6 +263,10 @@ export function initReservationForm(onSubmit) {
 
   formElement.addEventListener("submit", async (event) => {
     const reservation = await submitForm(event);
-    onSubmit(reservation);
+
+    // Nothing was created if the request failed
+    if (reservation) {
+      onSubmit(reservation);
+    }
   });
 }
