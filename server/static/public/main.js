@@ -5,6 +5,7 @@ import {
   setDocumentLanguage,
   translateDOM,
 } from "./i18n.js";
+import { errorText } from "./errors.js";
 import { initReservationForm } from "./reservation-form.js";
 
 function showStatus(text = "", alert = false) {
@@ -90,7 +91,7 @@ async function loadReservations() {
     }
   } catch (err) {
     console.error("Loading reservations failed:", err);
-    showStatus(getText("Failed to load reservations."), (alert = true));
+    showStatus(errorText(err, "Failed to load reservations"), true);
   }
 }
 
