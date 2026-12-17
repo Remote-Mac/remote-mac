@@ -42,7 +42,7 @@ async def end_reservations(
                 reservation_id=entry.id,
             )
         except (ClientUnavailableError, CommandRejectedError) as e:
-            logger.debug(f"Failed to end reservation, got {e!r}")
+            logger.warning(f"Failed to end reservation {entry.id}, got {e!r}")
             return
 
         # Update the reservation status
@@ -78,7 +78,9 @@ async def start_reservations(
                 password=password,
             )
         except (ClientUnavailableError, CommandRejectedError) as e:
-            logger.debug(f"Failed to start reservation, got {e!r}")
+            logger.warning(
+                f"Failed to start reservation {entry.id}, got {e!r}",
+            )
             return
 
         # Send the email notification
@@ -120,13 +122,15 @@ async def start_reservations(
             timeout=1,
         )
 
-        logger.debug(
-            f"Sent an email: {email}"
+        logger.info(
+            f"Sent an email for reservation {entry.id}"
             f", got a {response.status_code} response {response.json}",
         )
 
         if response.status_code != status.HTTP_200_OK:
-            logger.debug("Failed to send reservation email")
+            logger.warning(
+                f"Failed to send an email for reservation {entry.id}",
+            )
             continue
 
         # Update the reservation status

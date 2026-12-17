@@ -98,7 +98,7 @@ def verify(
 ) -> JSONResponse:
     forbidden = ForbiddenError("Access denied")
 
-    logger.info(f"Processing an authentication request {body}")
+    logger.info("Processing an authentication request")
 
     try:
         claims: Mapping[str, Any] = id_token.verify_oauth2_token(
@@ -109,7 +109,7 @@ def verify(
         )
 
     except (ValueError, GoogleAuthError) as e:
-        logger.debug("Invalid Google token, access denied")
+        logger.warning("Invalid Google token, access denied")
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -177,7 +177,7 @@ def verify(
 
 @router.get("/machines")
 def list_machines(*, auth: APIAuthDep, database: DatabaseDep) -> Sequence[str]:
-    logger.info("Processing a list machines request")
+    logger.info(f"Processing a list machines request by {auth.user}")
     return database.list_machine_identifiers()
 
 
@@ -189,7 +189,9 @@ def list_availability(
     database: DatabaseDep,
     config: ConfigDep,
 ) -> Sequence[AvailabilityEntry]:
-    logger.info(f"Processing a list availability request {body}")
+    logger.info(
+        f"Processing a list availability request {body} by {auth.user}",
+    )
 
     start = body.start
     end = start + timedelta(days=1)
@@ -241,7 +243,7 @@ def list_reservations(
     auth: APIAuthDep,
     database: DatabaseDep,
 ) -> Sequence[MinimalReservation]:
-    logger.info("Processing a list reservations request")
+    logger.info(f"Processing a list reservations request by {auth.user}")
     return database.get_reservations_for_user(user_id=auth.user.google_id)
 
 
@@ -253,7 +255,7 @@ def create_reservation(
     database: DatabaseDep,
     config: ConfigDep,
 ) -> MinimalReservation:
-    logger.info("Processing a create reservation request")
+    logger.info(f"Processing a create reservation request by {auth.user}")
 
     if body.start >= body.end:
         logger.debug("Reservation request with start time not before end time")

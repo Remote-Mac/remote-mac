@@ -26,7 +26,8 @@ def setup(
     """Create the root logger and set its format and log handlers.
     Set the log level of the stderr stream handler to `level`.
     If `logfile` is given, add a handler writing to `logfile` at level
-    `DEBUG`. Configure the `fastapi_error_map` logger."""
+    `DEBUG`. Configure the `fastapi_error_map` logger. Configure the
+    `apscheduler` logger."""
 
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.DEBUG)

@@ -32,7 +32,7 @@ def list_machines(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Sequence[Machine]:
-    logger.info("Processing a list machines admin request")
+    logger.info(f"Processing a list machines admin request by {auth.user}")
     return database.get_machines()
 
 
@@ -43,7 +43,7 @@ def create_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Machine:
-    logger.info("Processing a create machine admin request")
+    logger.info(f"Processing a create machine admin request by {auth.user}")
 
     token_hash = hashlib.sha256(body.token_plaintext.encode()).hexdigest()
 
@@ -70,7 +70,7 @@ def update_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Machine:
-    logger.info("Processing an update machine admin request")
+    logger.info(f"Processing an update machine admin request by {auth.user}")
 
     database.update_machine(id=body.old.id, machine=body.new)
     machine = database.find_machine(body.new.id)
@@ -89,5 +89,5 @@ def delete_machine(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> None:
-    logger.info("Processing a delete machine admin request")
+    logger.info(f"Processing a delete machine admin request by {auth.user}")
     database.delete_machine(body.id)

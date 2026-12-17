@@ -100,7 +100,7 @@ def authenticate(
     if (
         machine_id := database.get_machine_id_from_token_hash(token_hash)
     ) is None:
-        logger.debug(f"Authentication failed on token hash {token_hash!r}")
+        logger.warning(f"Authentication failed on token hash {token_hash!r}")
 
         raise WebSocketException(
             code=status.WS_1008_POLICY_VIOLATION,
@@ -367,6 +367,6 @@ class ConnectionManager:
                 self._resolve_ack(conn, command_id, ack)
 
             case StatusMessage(id=message_id, payload=report):
-                logger.debug(f"Status from {conn.client_id!r}: {report}")
+                logger.info(f"Status from {conn.client_id!r}: {report}")
 
                 await self.respond(conn, message_id)

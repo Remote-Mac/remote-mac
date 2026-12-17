@@ -41,7 +41,7 @@ def list_reservations(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Sequence[Reservation]:
-    logger.info("Processing a list reservations admin request")
+    logger.info(f"Processing a list reservations admin request by {auth.user}")
     return database.get_reservations()
 
 
@@ -52,7 +52,9 @@ def create_reservation(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Reservation:
-    logger.info("Processing a create reservation admin request")
+    logger.info(
+        f"Processing a create reservation admin request by {auth.user}",
+    )
 
     reservation = Reservation(
         id=str(uuid4()),
@@ -81,7 +83,9 @@ def update_reservation(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> Reservation:
-    logger.info("Processing an update reservation admin request")
+    logger.info(
+        f"Processing an update reservation admin request by {auth.user}",
+    )
 
     database.update_reservation(id=body.old.id, reservation=body.new)
     reservation = database.find_reservation(body.new.id)
@@ -100,7 +104,9 @@ def cancel_reservation(
     auth: AdminAPIAuthDep,
     database: DatabaseDep,
 ) -> None:
-    logger.info("Processing a cancel reservation admin request")
+    logger.info(
+        f"Processing a cancel reservation admin request by {auth.user}",
+    )
     database.cancel_reservation(body.id)
 
 
@@ -112,7 +118,7 @@ async def end_session(
     database: DatabaseDep,
     manager: ConnectionManagerDep,
 ) -> None:
-    logger.info("Processing an end session admin request")
+    logger.info(f"Processing an end session admin request by {auth.user}")
 
     machine_id = database.get_machine_id_for_reservation(body.reservation_id)
 
@@ -124,7 +130,9 @@ async def end_session(
             reservation_id=body.reservation_id,
         )
     except (ClientUnavailableError, CommandRejectedError) as e:
-        logger.debug(f"Failed to end reservation, got {e!r}")
+        logger.warning(
+            f"Failed to end reservation {body.reservation_id}, got {e!r}",
+        )
         return
 
     # Update the reservation status
