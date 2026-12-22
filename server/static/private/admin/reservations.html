@@ -31,14 +31,27 @@
               >
               <h1 class="fs-5 fw-semibold mb-0" data-i18n>Reservations</h1>
             </div>
-            <button
-              type="button"
-              class="btn btn-primary"
-              id="add-reservation"
-              data-i18n
-            >
-              Add reservation
-            </button>
+
+            <div class="d-flex align-items-center gap-3">
+              <button
+                type="button"
+                class="btn btn-primary"
+                id="add-reservation"
+                data-i18n
+              >
+                Add reservation
+              </button>
+
+              <form method="post" action="/api/logout">
+                <button
+                  type="submit"
+                  class="btn btn-outline-secondary"
+                  data-i18n
+                >
+                  Log out
+                </button>
+              </form>
+            </div>
           </header>
 
           <div class="form-check form-switch mb-3">

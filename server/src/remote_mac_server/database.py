@@ -185,6 +185,18 @@ class Database:
             host_domain=row["host_domain"],
         )
 
+    def delete_auth_session(self, token_hash: str) -> None:
+        logger.debug(f"Deleting auth session {token_hash=}")
+
+        query: str = (
+            "DELETE FROM auth_sessions WHERE token_hash = :token_hash;"
+        )
+        params: Mapping[str, Any] = {"token_hash": token_hash}
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
     def get_machine_id_from_token_hash(self, token_hash: str) -> str | None:
         logger.debug(f"Reading machine ID for {token_hash=}")
 

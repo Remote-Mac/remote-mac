@@ -8,7 +8,7 @@ from collections.abc import Sequence  # noqa: TC003
 
 from fastapi import HTTPException, status
 from google.oauth2 import id_token
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi_error_map import ErrorAwareRouter
 from google.auth.transport import requests as g_requests
 from google.auth.exceptions import GoogleAuthError
@@ -171,6 +171,30 @@ def verify(
     )
 
     logger.debug(f"Sending a response {response.body} with a session cookie")
+
+    return response
+
+
+@router.post("/logout")
+async def logout(
+    *,
+    auth: APIAuthDep,
+    database: DatabaseDep,
+) -> RedirectResponse:
+    logger.info("Processing a logout request")
+
+    database.delete_auth_session(auth.session.token_hash)
+
+    response = RedirectResponse(
+        "/login",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    response.delete_cookie(
+        "session",
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
 
     return response
 
