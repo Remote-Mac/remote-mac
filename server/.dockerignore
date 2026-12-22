@@ -8,6 +8,8 @@
 **/compose.yaml
 **/.gitignore
 
+!download/config.json.example
+
 **/.ruff_cache
 **/*.example
 
