@@ -12,6 +12,7 @@ from remote_mac_server.models import (
     EndingEntry,
     Reservation,
     UserByEmail,
+    MachineStatus,
     StartingEntry,
     UserByGoogleID,
     MinimalReservation,
@@ -496,6 +497,35 @@ class Database:
 
         if rowcount > 1:
             logger.warning("Found more than one matching machine")
+
+    def update_machine_status(self, *, id: str, status: MachineStatus) -> None:  # noqa: A002
+        logger.debug(f"Updating machine status to {status} for machine {id=}")
+
+        query: str = "UPDATE machines SET status = :status WHERE id = :id;"
+        params: Mapping[str, Any] = {"id": id, "status": status.value}
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
+
+    def update_machine_remote_id(
+        self,
+        *,
+        id: str,  # noqa: A002
+        remote_id: str | None,
+    ) -> None:
+        logger.debug(
+            f"Updating machine remote id to {remote_id} for machine {id=}",
+        )
+
+        query: str = (
+            "UPDATE machines SET remote_id = :remote_id WHERE id = :id;"
+        )
+        params: Mapping[str, Any] = {"id": id, "remote_id": remote_id}
+
+        with closing(self._connect(self.file)) as connection:
+            connection.execute(query, params)
+            connection.commit()
 
     def delete_machine(self, id: str) -> None:  # noqa: A002
         logger.debug(f"Deleting machine {id=}")

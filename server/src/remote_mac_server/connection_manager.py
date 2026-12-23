@@ -7,6 +7,7 @@ import contextlib
 from uuid import uuid4
 from typing import TYPE_CHECKING, Any, Literal, Annotated
 from dataclasses import field, dataclass
+from collections.abc import Callable, Awaitable
 
 from fastapi import WebSocket, WebSocketException, status
 from pydantic import (
@@ -17,6 +18,8 @@ from pydantic import (
     ValidationError,
 )
 from starlette.websockets import WebSocketDisconnect, WebSocketDisconnected
+
+from remote_mac_server.models import MachineStatus
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -79,6 +82,17 @@ class StatusMessage(BaseModel):
     type: Literal["status"]
     id: str
     payload: StatusPayload
+
+
+type StatusCallback = Callable[[ConnectionID, StatusPayload], Awaitable[None]]
+type OnConnectCallback = Callable[
+    [ConnectionID, MachineStatus],
+    Awaitable[None],
+]
+type OnDisconnectCallback = Callable[
+    [ConnectionID, MachineStatus],
+    Awaitable[None],
+]
 
 
 CLIENT_MESSAGE = TypeAdapter(
@@ -149,10 +163,17 @@ class ConnectionManager:
         self,
         config: ConnectionManagerConfig,
         database: Database,
+        on_status: StatusCallback,
+        on_connect: OnConnectCallback,
+        on_disconnect: OnDisconnectCallback,
     ) -> None:
         self._connections: dict[ConnectionID, Connection] = {}
         self._config: ConnectionManagerConfig = config
         self._database: Database = database
+
+        self._on_status = on_status
+        self._on_connect = on_connect
+        self._on_disconnect = on_disconnect
 
     async def connect(self, ws: WebSocket) -> Connection:
         """Establish a connection over `ws`. Return the opened
@@ -187,6 +208,14 @@ class ConnectionManager:
 
         logger.debug(f"Accepted a connection to {machine_id!r}")
 
+        try:
+            if self._on_connect is not None:
+                await self._on_connect(conn.client_id, MachineStatus.ONLINE)
+        except Exception:
+            logger.exception(
+                f"On connect callback failed for {conn.client_id!r}",
+            )
+
         return conn
 
     async def disconnect(
@@ -198,6 +227,17 @@ class ConnectionManager:
     ) -> None:
         """Close `conn` with specified `code` and `reason`."""
         logger.debug(f"Disconnecting client {conn.client_id!r}")
+
+        try:
+            if self._on_disconnect is not None:
+                await self._on_disconnect(
+                    conn.client_id,
+                    MachineStatus.OFFLINE,
+                )
+        except Exception:
+            logger.exception(
+                f"On disconnect callback failed for {conn.client_id!r}",
+            )
 
         self._connections.pop(conn.client_id, None)
         conn.fail_pending(ClientUnavailableError("connection closed"))
@@ -369,4 +409,17 @@ class ConnectionManager:
             case StatusMessage(id=message_id, payload=report):
                 logger.info(f"Status from {conn.client_id!r}: {report}")
 
-                await self.respond(conn, message_id)
+                try:
+                    if self._on_status is not None:
+                        await self._on_status(conn.client_id, report)
+                except Exception:
+                    logger.exception(
+                        f"Status handler failed for {conn.client_id!r}",
+                    )
+                    await self.respond(
+                        conn,
+                        message_id,
+                        error="internal error",
+                    )
+                else:
+                    await self.respond(conn, message_id)

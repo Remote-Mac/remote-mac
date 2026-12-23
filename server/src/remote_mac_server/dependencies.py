@@ -8,14 +8,22 @@ from fastapi import Depends, Request
 
 from remote_mac_server.config import Config
 from remote_mac_server.config import load_config as _load_config
-from remote_mac_server.models import UserByGoogleID, AuthenticatedUser
+from remote_mac_server.models import (
+    MachineStatus,
+    UserByGoogleID,
+    AuthenticatedUser,
+)
 from remote_mac_server.database import Database
 from remote_mac_server.exceptions import (
     ForbiddenError,
     UnauthorizedError,
     UnauthorizedPageError,
 )
-from remote_mac_server.connection_manager import ConnectionManager
+from remote_mac_server.connection_manager import (
+    ConnectionID,
+    StatusPayload,
+    ConnectionManager,
+)
 
 if TYPE_CHECKING:
     from fastapi.requests import Request
@@ -44,7 +52,34 @@ def get_connection_manager() -> ConnectionManager:
     config = get_config()
     database = get_database()
 
-    return ConnectionManager(config=config.conn_manager, database=database)
+    async def on_status(
+        client_id: ConnectionID,
+        status: StatusPayload,
+    ) -> None:
+        database.update_machine_remote_id(
+            id=client_id,
+            remote_id=status.remote_id,
+        )
+
+    async def on_connect(
+        client_id: ConnectionID,
+        status: MachineStatus,
+    ) -> None:
+        database.update_machine_status(id=client_id, status=status)
+
+    async def on_disconnect(
+        client_id: ConnectionID,
+        status: MachineStatus,
+    ) -> None:
+        database.update_machine_status(id=client_id, status=status)
+
+    return ConnectionManager(
+        config=config.conn_manager,
+        database=database,
+        on_status=on_status,
+        on_connect=on_connect,
+        on_disconnect=on_disconnect,
+    )
 
 
 def _authenticate(
